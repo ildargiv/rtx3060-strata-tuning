@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>No. 004 · 2026-10-31 · engine 0.1.54 · Prefill: a fixed 7168 chunk gives +4–7%</title>
+<meta name="description" content="No. 004 · 2026-10-31 · engine 0.1.54 · Prefill: a fixed 7168 chunk gives +4–7% Conditions: same machine/card. Prefill measurements are stable within ~1% be…">
+<meta name="keywords" content="RTX 3060 12GB LLM inference, ASUS RTX 3060 12GB, Ampere GA106, sm_86, Qwen3.8-Flash-Next IQ3_XXS, 42.9GB MoE model on 12GB VRAM, Mixture-of-Experts, expert cache, Strata engine, Strata 0.1.54, STRATA_ROUTE_PRIOR, prefill 7168, kv q4_0, kv-resident 32768, 262144 context, speculative decoding, MTP drafter, GA106 in-RAM UEFI unlock, GEMM TF/s FP16, Windows 10 LLM inference, PCIe Gen3 x16, Ryzen 7 5700G, 170 W power limit, append-only flight log, engine class, client class, GPU inference 12GB VRAM, consumer GPU LLM">
+<meta name="author" content="Ildar Gaisin">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+<meta name="theme-color" content="#0b3d91">
+<meta name="color-scheme" content="light dark">
+<meta name="generator" content="build_site.py">
+<link rel="canonical" href="https://ildargiv.github.io/rtx3060-strata-tuning/journal/004.html">
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="alternate" type="application/feed+json" title="Flight-log JSONL feed" href="../data/feed.jsonl">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="AI Flight Log RTX 3060">
+<meta property="og:title" content="No. 004 · 2026-10-31 · engine 0.1.54 · Prefill: a fixed 7168 chunk gives +4–7%">
+<meta property="og:description" content="No. 004 · 2026-10-31 · engine 0.1.54 · Prefill: a fixed 7168 chunk gives +4–7% Conditions: same machine/card. Prefill measurements are stable within ~1% be…">
+<meta property="og:url" content="https://ildargiv.github.io/rtx3060-strata-tuning/journal/004.html">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="No. 004 · 2026-10-31 · engine 0.1.54 · Prefill: a fixed 7168 chunk gives +4–7%">
+<meta name="twitter:description" content="No. 004 · 2026-10-31 · engine 0.1.54 · Prefill: a fixed 7168 chunk gives +4–7% Conditions: same machine/card. Prefill measurements are stable within ~1% be…">
+
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "No. 004 · 2026-10-31 · engine 0.1.54 · Prefill: a fixed 7168 chunk gives +4–7%", "name": "No. 004 · 2026-10-31 · engine 0.1.54 · Prefill: a fixed 7168 chunk gives +4–7%", "datePublished": "2026-10-31", "dateModified": "2026-10-31", "inLanguage": "en", "author": {"@id": "https://ildargiv.github.io/rtx3060-strata-tuning/#org"}, "publisher": {"@id": "https://ildargiv.github.io/rtx3060-strata-tuning/#org"}, "isPartOf": {"@id": "https://ildargiv.github.io/rtx3060-strata-tuning/#dataset"}, "license": "https://github.com/ildargiv/rtx3060-strata-tuning/blob/main/LICENSE", "url": "https://ildargiv.github.io/rtx3060-strata-tuning/journal/004.html", "isBasedOn": "https://github.com/ildargiv/rtx3060-strata-tuning/blob/main/journal/entries/004.md", "keywords": ["RTX 3060 12GB LLM inference", "ASUS RTX 3060 12GB", "Ampere GA106", "sm_86", "Qwen3.8-Flash-Next IQ3_XXS", "42.9GB MoE model on 12GB VRAM", "Mixture-of-Experts", "expert cache", "Strata engine", "Strata 0.1.54", "STRATA_ROUTE_PRIOR", "prefill 7168", "kv q4_0", "kv-resident 32768", "262144 context", "speculative decoding", "MTP drafter", "GA106 in-RAM UEFI unlock", "GEMM TF/s FP16", "Windows 10 LLM inference", "PCIe Gen3 x16", "Ryzen 7 5700G", "170 W power limit", "append-only flight log", "engine class", "client class", "GPU inference 12GB VRAM", "consumer GPU LLM"], "articleSection": "Flight log"}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://ildargiv.github.io/rtx3060-strata-tuning/"}, {"@type": "ListItem", "position": 2, "name": "Journal", "item": "https://ildargiv.github.io/rtx3060-strata-tuning/journal/index.html"}, {"@type": "ListItem", "position": 3, "name": "No. 004", "item": "https://ildargiv.github.io/rtx3060-strata-tuning/journal/004.html"}]}</script>
+</head>
+<body class="">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <a class="brand" href="../index.html">AI Flight Log RTX 3060</a>
+  <nav aria-label="Primary">
+    <a href="../index.html" >Home</a>
+    <a href="../journal/index.html" aria-current="page">Journal</a>
+    <a href="../rules.html" >Rules</a>
+    <a href="../glossary.html" >Glossary</a>
+    <a href="../faq.html" >FAQ</a>
+    <a href="https://github.com/ildargiv/rtx3060-strata-tuning">GitHub</a>
+    <a href="../data/feed.jsonl">JSONL feed</a>
+  </nav>
+</header>
+<main id="main">
+<h2 id="no-004-2026-10-31-engine-0154-prefill-a-fixed-7168-chunk-gives-47">No. 004 · 2026-10-31 · engine 0.1.54 · Prefill: a fixed 7168 chunk gives +4–7%</h2>
+<p><strong>Conditions:</strong> same machine/card. Prefill measurements are stable (within ~1% between runs);
+decode is <code>under-traffic</code> and noisy.</p>
+<p><strong>Config:</strong> fast (route prior 1.5, 262K, kv q4_0, spec 4, min-p 0.5) plus replacing
+<code>--prefill auto</code> (the engine picked 6,400 tokens) with <code>--prefill 7168</code>.</p>
+<h3 id="what-worked">What worked</h3>
+<ul>
+<li>On long prompts prefill grew: 34,759 t — <strong>640.9 → 684.7 tok/s (+6.8%)</strong>, 138,853 t —
+  <strong>641.0 → 668.7 tok/s (+4.3%)</strong> (sweep medians, 2 repeats per size).</li>
+<li>Short prompts moved within noise: 1,152 t 233.8→228.6 (−2%), 4,392 t 539.1→534.4 (−1%).</li>
+</ul>
+<h3 id="what-failed-class-harnessnoise">What failed  (class: harness/noise)</h3>
+<ul>
+<li>Decode by size moved in different directions (32K better, 131K worse) with agent traffic present;
+  this cannot be attributed to <code>--prefill 7168</code>.</li>
+<li><strong>How to recognize it:</strong> one direction at one size and the opposite at another, under
+    <code>under-traffic</code>.</li>
+<li><strong>What to do instead:</strong> 4 repeats per size, idle server, no agent traffic.</li>
+</ul>
+<h3 id="numbers-class-engine-sweep-2-repeatssize-nonce-0-reused">Numbers (class engine, sweep, 2 repeats/size, nonce, 0 reused)</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">prompt t</th>
+<th style="text-align: right;">prefill auto</th>
+<th style="text-align: right;">prefill 7168</th>
+<th style="text-align: right;">Δ prefill</th>
+<th style="text-align: right;">decode auto (med, range)</th>
+<th style="text-align: right;">decode 7168 (med, range)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">1 152</td>
+<td style="text-align: right;">233.8</td>
+<td style="text-align: right;">228.6</td>
+<td style="text-align: right;">−2.2%</td>
+<td style="text-align: right;">62.2 (59.9–64.6)</td>
+<td style="text-align: right;">62.0 (61.1–62.9)</td>
+</tr>
+<tr>
+<td style="text-align: right;">4 392</td>
+<td style="text-align: right;">534.4</td>
+<td style="text-align: right;">534.4</td>
+<td style="text-align: right;">~0%</td>
+<td style="text-align: right;">69.7 (65.9–73.5)</td>
+<td style="text-align: right;">59.2 (53.7–64.7)</td>
+</tr>
+<tr>
+<td style="text-align: right;">34 759</td>
+<td style="text-align: right;">640.9</td>
+<td style="text-align: right;"><strong>684.7</strong></td>
+<td style="text-align: right;"><strong>+6.8%</strong></td>
+<td style="text-align: right;">56.1 (55.5–56.7)</td>
+<td style="text-align: right;">62.7 (58.1–67.3)</td>
+</tr>
+<tr>
+<td style="text-align: right;">138 853</td>
+<td style="text-align: right;">641.0</td>
+<td style="text-align: right;"><strong>668.7</strong></td>
+<td style="text-align: right;"><strong>+4.3%</strong></td>
+<td style="text-align: right;">60.9 (59.8–62.0)</td>
+<td style="text-align: right;">57.8 (57.4–58.2)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="conclusion">Conclusion</h3>
+<p>A fixed chunk helps long prefill on this machine; no decode effect is claimed. The final fast
+configuration is <code>configs/strata-fast.json</code> (prefill 7168, prior 1.5).</p>
+<p>Links: <code>results/raw/bench-3060-262k-prefill7168.json</code>, <code>configs/strata-fast.json</code>,
+<code>scripts/bench_sweep.py</code>.</p>
+<p>Correction: the <code>prefill auto</code> cell at 4,392 prompt tokens is corrected by <a href="008.html">No. 008</a>; no
+other number in this entry changes.</p>
+</main>
+<footer class="site-footer">
+  <p><strong>AI Flight Log RTX 3060</strong> · Append-only, measurement-first LLM-inference flight log: Qwen3.8-Flash-Next IQ3_XXS (42.9 GB MoE) on a 12 GB ASUS RTX 3060 (Ampere GA106, sm_86), Strata 0.1.54 on Windows.</p>
+  <p>Author: <a href="https://github.com/ildargiv">Ildar Gaisin</a> ·
+     Source: <a href="https://github.com/ildargiv/rtx3060-strata-tuning">GitHub repo</a> ·
+     License: <a href="https://github.com/ildargiv/rtx3060-strata-tuning/blob/main/LICENSE">MIT</a> ·
+     Raw data: <a href="https://github.com/ildargiv/rtx3060-strata-tuning/tree/main/results">results</a> · <a href="https://github.com/ildargiv/rtx3060-strata-tuning/tree/main/logs">logs</a> · <a href="https://github.com/ildargiv/rtx3060-strata-tuning/tree/main/configs">configs</a> ·
+     <a href="../data/feed.jsonl">feed.jsonl</a></p>
+  <p>English-only · measured numbers preserved · append-only · <strong>last updated 2026-12-02</strong> · last journal entry 2026-12-02 (No. 012); last correction 2026-11-29 (No. 010) ·
+     <a href="../seo.html">SEO/GEO</a> · <a href="../llms.txt">llms.txt</a> · <a href="../sitemap.xml">sitemap</a></p>
+</footer>
+</body>
+</html>

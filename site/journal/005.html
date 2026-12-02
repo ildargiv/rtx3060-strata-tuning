@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>No. 005 · 2026-10-31 · engine 0.1.54 · Methodology: what was measured wrong and why</title>
+<meta name="description" content="No. 005 · 2026-10-31 · engine 0.1.54 · Methodology: what was measured wrong and why Conditions: same machine/sessions as No. 001–004. This entry aggregates…">
+<meta name="keywords" content="RTX 3060 12GB LLM inference, ASUS RTX 3060 12GB, Ampere GA106, sm_86, Qwen3.8-Flash-Next IQ3_XXS, 42.9GB MoE model on 12GB VRAM, Mixture-of-Experts, expert cache, Strata engine, Strata 0.1.54, STRATA_ROUTE_PRIOR, prefill 7168, kv q4_0, kv-resident 32768, 262144 context, speculative decoding, MTP drafter, GA106 in-RAM UEFI unlock, GEMM TF/s FP16, Windows 10 LLM inference, PCIe Gen3 x16, Ryzen 7 5700G, 170 W power limit, append-only flight log, engine class, client class, GPU inference 12GB VRAM, consumer GPU LLM">
+<meta name="author" content="Ildar Gaisin">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+<meta name="theme-color" content="#0b3d91">
+<meta name="color-scheme" content="light dark">
+<meta name="generator" content="build_site.py">
+<link rel="canonical" href="https://ildargiv.github.io/rtx3060-strata-tuning/journal/005.html">
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="alternate" type="application/feed+json" title="Flight-log JSONL feed" href="../data/feed.jsonl">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="AI Flight Log RTX 3060">
+<meta property="og:title" content="No. 005 · 2026-10-31 · engine 0.1.54 · Methodology: what was measured wrong and why">
+<meta property="og:description" content="No. 005 · 2026-10-31 · engine 0.1.54 · Methodology: what was measured wrong and why Conditions: same machine/sessions as No. 001–004. This entry aggregates…">
+<meta property="og:url" content="https://ildargiv.github.io/rtx3060-strata-tuning/journal/005.html">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="No. 005 · 2026-10-31 · engine 0.1.54 · Methodology: what was measured wrong and why">
+<meta name="twitter:description" content="No. 005 · 2026-10-31 · engine 0.1.54 · Methodology: what was measured wrong and why Conditions: same machine/sessions as No. 001–004. This entry aggregates…">
+
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "No. 005 · 2026-10-31 · engine 0.1.54 · Methodology: what was measured wrong and why", "name": "No. 005 · 2026-10-31 · engine 0.1.54 · Methodology: what was measured wrong and why", "datePublished": "2026-10-31", "dateModified": "2026-10-31", "inLanguage": "en", "author": {"@id": "https://ildargiv.github.io/rtx3060-strata-tuning/#org"}, "publisher": {"@id": "https://ildargiv.github.io/rtx3060-strata-tuning/#org"}, "isPartOf": {"@id": "https://ildargiv.github.io/rtx3060-strata-tuning/#dataset"}, "license": "https://github.com/ildargiv/rtx3060-strata-tuning/blob/main/LICENSE", "url": "https://ildargiv.github.io/rtx3060-strata-tuning/journal/005.html", "isBasedOn": "https://github.com/ildargiv/rtx3060-strata-tuning/blob/main/journal/entries/005.md", "keywords": ["RTX 3060 12GB LLM inference", "ASUS RTX 3060 12GB", "Ampere GA106", "sm_86", "Qwen3.8-Flash-Next IQ3_XXS", "42.9GB MoE model on 12GB VRAM", "Mixture-of-Experts", "expert cache", "Strata engine", "Strata 0.1.54", "STRATA_ROUTE_PRIOR", "prefill 7168", "kv q4_0", "kv-resident 32768", "262144 context", "speculative decoding", "MTP drafter", "GA106 in-RAM UEFI unlock", "GEMM TF/s FP16", "Windows 10 LLM inference", "PCIe Gen3 x16", "Ryzen 7 5700G", "170 W power limit", "append-only flight log", "engine class", "client class", "GPU inference 12GB VRAM", "consumer GPU LLM"], "articleSection": "Flight log"}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://ildargiv.github.io/rtx3060-strata-tuning/"}, {"@type": "ListItem", "position": 2, "name": "Journal", "item": "https://ildargiv.github.io/rtx3060-strata-tuning/journal/index.html"}, {"@type": "ListItem", "position": 3, "name": "No. 005", "item": "https://ildargiv.github.io/rtx3060-strata-tuning/journal/005.html"}]}</script>
+</head>
+<body class="">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <a class="brand" href="../index.html">AI Flight Log RTX 3060</a>
+  <nav aria-label="Primary">
+    <a href="../index.html" >Home</a>
+    <a href="../journal/index.html" aria-current="page">Journal</a>
+    <a href="../rules.html" >Rules</a>
+    <a href="../glossary.html" >Glossary</a>
+    <a href="../faq.html" >FAQ</a>
+    <a href="https://github.com/ildargiv/rtx3060-strata-tuning">GitHub</a>
+    <a href="../data/feed.jsonl">JSONL feed</a>
+  </nav>
+</header>
+<main id="main">
+<h2 id="no-005-2026-10-31-engine-0154-methodology-what-was-measured-wrong-and-why">No. 005 · 2026-10-31 · engine 0.1.54 · Methodology: what was measured wrong and why</h2>
+<p><strong>Conditions:</strong> same machine/sessions as No. 001–004. This entry aggregates measurement and
+operational errors found during tuning.</p>
+<p><strong>Config:</strong> various (131K/262K); see the related entries and raw files.</p>
+<h3 id="what-worked">What worked</h3>
+<ul>
+<li>Moved to the source of truth: decode/prefill are read from the engine log line
+  (<code>scripts/bench_3060.py</code>, <code>scripts/engine_log_table.py</code>), requests carry a unique nonce
+  (<code>0 reused</code>), warm-up is discarded.</li>
+<li>The GPU was sampled with <code>nvidia-smi</code> during runs; GEMM ran in a separate harness (MSVC + CUDA
+  12.6 nvcc, sm_86, cuBLAS 12.8) with the Strata server stopped.</li>
+</ul>
+<h3 id="what-failed">What failed</h3>
+<ul>
+<li>(class: harness) Decode was measured by the first SSE chunk → <strong>103.3 / 128.6 tok/s</strong> instead of
+  <strong>47.8 / 45.5</strong> from the log (the server sends text in waves).</li>
+<li><strong>How to recognize it:</strong> a mismatch with <code>generated in ... (X tok/s)</code> in the engine log.</li>
+<li><strong>What to do instead:</strong> parse the engine log; the wrong measurements are kept in
+    <code>results/methodology-failures/</code>.</li>
+<li>(class: operator) The restart script printed READY while the old server still held the port (the
+  child process lost the race) — several restarts overlapped, and some measurements may have run on
+  the old config.</li>
+<li><strong>How to recognize it:</strong> the PID on 8090 / the newest <code>engine started</code> line / <code>n_ctx</code> in
+    <code>/v1/models</code> do not match what was expected.</li>
+<li><strong>What to do instead:</strong> after a restart, check <code>engine started</code>, the port PID, and <code>n_ctx</code>.</li>
+<li>(class: harness) PowerShell 5.1 failed to parse the script because of a non-ASCII path (Cyrillic
+  in the folder name).</li>
+<li><strong>How to recognize it:</strong> a parse error when launching from a path with non-ASCII characters.</li>
+<li><strong>What to do instead:</strong> ASCII-only restart scripts, <code>$PSScriptRoot</code>.</li>
+<li>(class: config/operator) Removing <code>--vision</code> from args did not disable vision: a separate
+  <code>vision</code> block in the config added the flag back.</li>
+<li><strong>How to recognize it:</strong> <code>--vision</code> is still in the <code>engine started</code> line.</li>
+<li><strong>What to do instead:</strong> check the final command in the log.</li>
+<li>(class: harness) Comparing decode with agent traffic on the same server: two repeats of the same
+  34,759-token prompt gave 57.6 and 53.1 tok/s in one run.</li>
+<li><strong>How to recognize it:</strong> a large spread between repeats while third-party requests are active.</li>
+<li><strong>What to do instead:</strong> prefill can be compared cautiously (±1%); decode only on an idle
+    server, ≥4 repeats; tag as <code>under-traffic</code>.</li>
+</ul>
+<h3 id="numbers">Numbers</h3>
+<table>
+<thead>
+<tr>
+<th>case</th>
+<th style="text-align: right;">wrong (client/error)</th>
+<th style="text-align: right;">right (engine)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>decode, early measurement</td>
+<td style="text-align: right;">103.3 tok/s</td>
+<td style="text-align: right;">47.8 tok/s</td>
+</tr>
+<tr>
+<td>decode, early measurement</td>
+<td style="text-align: right;">128.6 tok/s</td>
+<td style="text-align: right;">45.5 tok/s</td>
+</tr>
+</tbody>
+</table>
+<h3 id="conclusion">Conclusion</h3>
+<p>The main sources of false conclusions are stream-based decode timing, the port race on restart, and
+noise/traffic. A difference &lt;3 tok/s on this machine without repeats cannot be a conclusion. Raw
+wrong measurements are kept on purpose.</p>
+<p>Links: <code>results/methodology-failures/</code>, <code>scripts/bench_3060.py</code>, <code>scripts/bench_sweep.py</code>,
+<code>scripts/engine_log_table.py</code>.</p>
+</main>
+<footer class="site-footer">
+  <p><strong>AI Flight Log RTX 3060</strong> · Append-only, measurement-first LLM-inference flight log: Qwen3.8-Flash-Next IQ3_XXS (42.9 GB MoE) on a 12 GB ASUS RTX 3060 (Ampere GA106, sm_86), Strata 0.1.54 on Windows.</p>
+  <p>Author: <a href="https://github.com/ildargiv">Ildar Gaisin</a> ·
+     Source: <a href="https://github.com/ildargiv/rtx3060-strata-tuning">GitHub repo</a> ·
+     License: <a href="https://github.com/ildargiv/rtx3060-strata-tuning/blob/main/LICENSE">MIT</a> ·
+     Raw data: <a href="https://github.com/ildargiv/rtx3060-strata-tuning/tree/main/results">results</a> · <a href="https://github.com/ildargiv/rtx3060-strata-tuning/tree/main/logs">logs</a> · <a href="https://github.com/ildargiv/rtx3060-strata-tuning/tree/main/configs">configs</a> ·
+     <a href="../data/feed.jsonl">feed.jsonl</a></p>
+  <p>English-only · measured numbers preserved · append-only · <strong>last updated 2026-12-02</strong> · last journal entry 2026-12-02 (No. 012); last correction 2026-11-29 (No. 010) ·
+     <a href="../seo.html">SEO/GEO</a> · <a href="../llms.txt">llms.txt</a> · <a href="../sitemap.xml">sitemap</a></p>
+</footer>
+</body>
+</html>

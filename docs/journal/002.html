@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>No. 002 · 2026-10-31 · engine 0.1.54 · Moving to 262K: decode drops, cause not isolated</title>
+<meta name="description" content="No. 002 · 2026-10-31 · engine 0.1.54 · Moving to 262K: decode drops, cause not isolated Conditions: same machine/card as No. 001. Agent traffic on the serv…">
+<meta name="keywords" content="RTX 3060 12GB LLM inference, ASUS RTX 3060 12GB, Ampere GA106, sm_86, Qwen3.8-Flash-Next IQ3_XXS, 42.9GB MoE model on 12GB VRAM, Mixture-of-Experts, expert cache, Strata engine, Strata 0.1.54, STRATA_ROUTE_PRIOR, prefill 7168, kv q4_0, kv-resident 32768, 262144 context, speculative decoding, MTP drafter, GA106 in-RAM UEFI unlock, GEMM TF/s FP16, Windows 10 LLM inference, PCIe Gen3 x16, Ryzen 7 5700G, 170 W power limit, append-only flight log, engine class, client class, GPU inference 12GB VRAM, consumer GPU LLM">
+<meta name="author" content="Ildar Gaisin">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+<meta name="theme-color" content="#0b3d91">
+<meta name="color-scheme" content="light dark">
+<meta name="generator" content="build_site.py">
+<link rel="canonical" href="https://ildargiv.github.io/rtx3060-strata-tuning/journal/002.html">
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="alternate" type="application/feed+json" title="Flight-log JSONL feed" href="../data/feed.jsonl">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="AI Flight Log RTX 3060">
+<meta property="og:title" content="No. 002 · 2026-10-31 · engine 0.1.54 · Moving to 262K: decode drops, cause not isolated">
+<meta property="og:description" content="No. 002 · 2026-10-31 · engine 0.1.54 · Moving to 262K: decode drops, cause not isolated Conditions: same machine/card as No. 001. Agent traffic on the serv…">
+<meta property="og:url" content="https://ildargiv.github.io/rtx3060-strata-tuning/journal/002.html">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="No. 002 · 2026-10-31 · engine 0.1.54 · Moving to 262K: decode drops, cause not isolated">
+<meta name="twitter:description" content="No. 002 · 2026-10-31 · engine 0.1.54 · Moving to 262K: decode drops, cause not isolated Conditions: same machine/card as No. 001. Agent traffic on the serv…">
+
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "No. 002 · 2026-10-31 · engine 0.1.54 · Moving to 262K: decode drops, cause not isolated", "name": "No. 002 · 2026-10-31 · engine 0.1.54 · Moving to 262K: decode drops, cause not isolated", "datePublished": "2026-10-31", "dateModified": "2026-10-31", "inLanguage": "en", "author": {"@id": "https://ildargiv.github.io/rtx3060-strata-tuning/#org"}, "publisher": {"@id": "https://ildargiv.github.io/rtx3060-strata-tuning/#org"}, "isPartOf": {"@id": "https://ildargiv.github.io/rtx3060-strata-tuning/#dataset"}, "license": "https://github.com/ildargiv/rtx3060-strata-tuning/blob/main/LICENSE", "url": "https://ildargiv.github.io/rtx3060-strata-tuning/journal/002.html", "isBasedOn": "https://github.com/ildargiv/rtx3060-strata-tuning/blob/main/journal/entries/002.md", "keywords": ["RTX 3060 12GB LLM inference", "ASUS RTX 3060 12GB", "Ampere GA106", "sm_86", "Qwen3.8-Flash-Next IQ3_XXS", "42.9GB MoE model on 12GB VRAM", "Mixture-of-Experts", "expert cache", "Strata engine", "Strata 0.1.54", "STRATA_ROUTE_PRIOR", "prefill 7168", "kv q4_0", "kv-resident 32768", "262144 context", "speculative decoding", "MTP drafter", "GA106 in-RAM UEFI unlock", "GEMM TF/s FP16", "Windows 10 LLM inference", "PCIe Gen3 x16", "Ryzen 7 5700G", "170 W power limit", "append-only flight log", "engine class", "client class", "GPU inference 12GB VRAM", "consumer GPU LLM"], "articleSection": "Flight log"}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://ildargiv.github.io/rtx3060-strata-tuning/"}, {"@type": "ListItem", "position": 2, "name": "Journal", "item": "https://ildargiv.github.io/rtx3060-strata-tuning/journal/index.html"}, {"@type": "ListItem", "position": 3, "name": "No. 002", "item": "https://ildargiv.github.io/rtx3060-strata-tuning/journal/002.html"}]}</script>
+</head>
+<body class="">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <a class="brand" href="../index.html">AI Flight Log RTX 3060</a>
+  <nav aria-label="Primary">
+    <a href="../index.html" >Home</a>
+    <a href="../journal/index.html" aria-current="page">Journal</a>
+    <a href="../rules.html" >Rules</a>
+    <a href="../glossary.html" >Glossary</a>
+    <a href="../faq.html" >FAQ</a>
+    <a href="https://github.com/ildargiv/rtx3060-strata-tuning">GitHub</a>
+    <a href="../data/feed.jsonl">JSONL feed</a>
+  </nav>
+</header>
+<main id="main">
+<h2 id="no-002-2026-10-31-engine-0154-moving-to-262k-decode-drops-cause-not-isolated">No. 002 · 2026-10-31 · engine 0.1.54 · Moving to 262K: decode drops, cause not isolated</h2>
+<p><strong>Conditions:</strong> same machine/card as No. 001. Agent traffic on the server during part of the
+measurements (tagged <code>under-traffic</code> for decode comparisons).</p>
+<p><strong>Config:</strong> move from 131,072 to <strong>262,144</strong> context, <code>--kv q4_0 --kv-resident 32768</code>, added
+<code>--conversation-cache-mib 6144 --conversation-cache-min-tokens 2048 --conversation-cache-park-gain 256</code>,
+reserve raised to 1536 MiB for stability; <code>--pcie-frac 0.35</code>, <code>--spec-min-p 0.70</code>.</p>
+<h3 id="what-worked">What worked</h3>
+<ul>
+<li>262K context works: KV streaming 32,768 of 262,144 cells in VRAM, K/V ~1.69 GiB in pinned RAM;
+  the conversation cache parks long sessions (e.g. 38,009 tokens in 344 ms).</li>
+<li>Prefill on 7,063 tokens: <strong>617.1 tok/s</strong> (0 reused). The engine chose a smaller chunk (auto 6,144)
+  and fewer expert-cache slots.</li>
+</ul>
+<h3 id="what-failed-class-configengine-cause-not-proven">What failed  (class: config/engine — cause not proven)</h3>
+<ul>
+<li>Decode fell on the 131K → 262K move: <strong>47.8 → 44.2 tok/s</strong> (7k probe, 0 reused) at comparable
+  settings; other 262K runs gave 44.4–46.0 tok/s. An isolated "context only" test was not run.</li>
+<li><strong>How to recognize it:</strong> the log line <code>generated ... (44.x tok/s)</code> on the same 7k/256 template
+    after changing <code>--max-context</code>.</li>
+<li><strong>What to do instead:</strong> fix every other parameter and do ≥4 repeats on an idle server; test the
+    effect of expert-cache size separately.</li>
+<li>The number of expert-cache slots fell (1,887 slots / 3.10 GiB at 262K versus 2,232 at 131K at the
+  same reserve 1200 in separate runs) — slots cannot be compared across contexts directly.</li>
+<li><strong>How to recognize it:</strong> the line <code>expert cache N slots</code> changes together with context/reserve.</li>
+<li><strong>What to do instead:</strong> treat slot count as a function of context + reserve, not as a constant
+    of the card.</li>
+</ul>
+<h3 id="numbers-class-engine">Numbers (class engine)</h3>
+<table>
+<thead>
+<tr>
+<th>arm</th>
+<th style="text-align: right;">prompt t</th>
+<th style="text-align: right;">reused</th>
+<th style="text-align: right;">prefill tok/s</th>
+<th style="text-align: right;">decode tok/s</th>
+<th>note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>7k, 262K ctx</td>
+<td style="text-align: right;">7 063</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">617.1</td>
+<td style="text-align: right;">46.0</td>
+<td>reserve 1536, pcie-frac 0.35</td>
+</tr>
+<tr>
+<td>7k, 262K ctx</td>
+<td style="text-align: right;">7 063</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">608.0</td>
+<td style="text-align: right;">44.1</td>
+<td>auto pcie probe</td>
+</tr>
+<tr>
+<td>short</td>
+<td style="text-align: right;">69</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">66.3</td>
+<td style="text-align: right;">45.5</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<h3 id="conclusion">Conclusion</h3>
+<p>262K is reachable at the cost of a smaller expert cache and ~3–4 tok/s of decode relative to 131K in
+these measurements; the drop is consistent in direction but not explained by one cause. Prefill at
+7k stays ~608–617 tok/s.</p>
+<p>Links: <code>results/engine-log-excerpts.txt</code>, <code>results/raw/bench-3060-262k-*.json</code>.</p>
+<p>Correction: the expert-cache reserve attribution above is corrected by <a href="008.html">No. 008</a>; no other
+number in this entry changes.</p>
+</main>
+<footer class="site-footer">
+  <p><strong>AI Flight Log RTX 3060</strong> · Append-only, measurement-first LLM-inference flight log: Qwen3.8-Flash-Next IQ3_XXS (42.9 GB MoE) on a 12 GB ASUS RTX 3060 (Ampere GA106, sm_86), Strata 0.1.54 on Windows.</p>
+  <p>Author: <a href="https://github.com/ildargiv">Ildar Gaisin</a> ·
+     Source: <a href="https://github.com/ildargiv/rtx3060-strata-tuning">GitHub repo</a> ·
+     License: <a href="https://github.com/ildargiv/rtx3060-strata-tuning/blob/main/LICENSE">MIT</a> ·
+     Raw data: <a href="https://github.com/ildargiv/rtx3060-strata-tuning/tree/main/results">results</a> · <a href="https://github.com/ildargiv/rtx3060-strata-tuning/tree/main/logs">logs</a> · <a href="https://github.com/ildargiv/rtx3060-strata-tuning/tree/main/configs">configs</a> ·
+     <a href="../data/feed.jsonl">feed.jsonl</a></p>
+  <p>English-only · measured numbers preserved · append-only · <strong>last updated 2026-12-02</strong> · last journal entry 2026-12-02 (No. 012); last correction 2026-11-29 (No. 010) ·
+     <a href="../seo.html">SEO/GEO</a> · <a href="../llms.txt">llms.txt</a> · <a href="../sitemap.xml">sitemap</a></p>
+</footer>
+</body>
+</html>

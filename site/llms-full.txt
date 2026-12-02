@@ -1,0 +1,1577 @@
+# AI Flight Log — RTX 3060 12 GB (Ampere, GA106, sm_86)
+
+> Append-only, measurement-first LLM-inference flight log: Qwen3.8-Flash-Next IQ3_XXS (42.9 GB MoE) on a 12 GB ASUS RTX 3060 (Ampere GA106, sm_86), Strata 0.1.54 on Windows.
+
+## Key facts
+- GPU: ASUS GeForce RTX 3060 12 GB, GA106, 12 GB GDDR6, PCIe Gen3 x16, 170 W, `sm_86`, vBIOS 94.06.2f.00.cb, driver 616.92. Compute card in a desktop.
+- CPU/RAM/OS: AMD Ryzen 7 5700G (8c/16t), 2x32 GB Patriot 3200 C16 at 3000 MT/s, Windows 10 Pro 19045, Secure Boot off. Model on local SSD.
+- Model (anchor): Qwen3.8-Flash-Next GSQ-RCO IQ3_XXS, GGUF, 2 shards, 42.9 GB experts, pack `iq3_xxs`, MTP draft 820 MiB, native context 262,144. `--kv q4_0 --kv-resident 32768`.
+- Engine (anchor): Strata app 0.2.8, engine 0.1.54, bundled CUDA 13 runtime (Windows). `--expert-cache auto`, `--spec 4`, `--spec-min-p 0.70` baseline / 0.50 fast, `STRATA_ROUTE_PRIOR=1.5` in fast config.
+- Headline: 262K context works on 12 GB. Decode 44.2 tok/s baseline; route prior 1.5 gives 61.0 tok/s (+38%), hit 61.6%->91.6%, PCIe miss 6.3%->1.0%. Fixed `--prefill 7168`: +6.8% / +4.3% on long prompts.
+- Anchor line: ASUS RTX 3060 12 GB + Qwen3.8-Flash-Next IQ3_XXS + 262,144 + `--kv q4_0 --kv-resident 32768` + Strata 0.1.54 (Windows).
+- Unlock (non-anchor, volatile): in-RAM UEFI transaction, GA106 tensor ceiling 48.66/48.64/48.77 TF/s FP16-acc (25.0-25.4 TF/GHz, 170 W cap). Strata prefill +6.8-8.9%; decode within noise. State does not survive power-off.
+- Number classes: `engine` vs `client`; never mixed; client prefill < engine; n=4 min; `within noise` <3 tok/s; `not measured`; `non-anchor`.
+- Flight log: append-only; failure first-class; correction = new entry; raw `results/`+`evidence/`+`configs/`; no publish without raw; English.
+- Feed: `journal/feed.jsonl` (`id,date,kind,class,anchor,hardware,engine,summary,numbers,links`).
+- License MIT; author Ildar Gaisin (ildargiv); repo https://github.com/ildargiv/rtx3060-strata-tuning
+
+## Pages
+- [Home](https://ildargiv.github.io/rtx3060-strata-tuning/index.html): overview, key findings, anchor, results index.
+- [Journal](https://ildargiv.github.io/rtx3060-strata-tuning/journal/index.html): append-only entries (001-008).
+- [Rules](https://ildargiv.github.io/rtx3060-strata-tuning/rules.html): append-only, failure classes, noise, anchor, schema.
+- [Template](https://ildargiv.github.io/rtx3060-strata-tuning/template.html): entry format.
+- [Working](https://ildargiv.github.io/rtx3060-strata-tuning/working.html): copy-ready configs and proven settings.
+- [Dead ends](https://ildargiv.github.io/rtx3060-strata-tuning/dead-ends.html): proven wrong approaches.
+- [Glossary](https://ildargiv.github.io/rtx3060-strata-tuning/glossary.html): terminology / common data.
+- [FAQ](https://ildargiv.github.io/rtx3060-strata-tuning/faq.html): common questions.
+- [SEO & GEO](https://ildargiv.github.io/rtx3060-strata-tuning/seo.html): optimization notes.
+- [Machine feed](https://ildargiv.github.io/rtx3060-strata-tuning/data/feed.jsonl): JSONL.
+- [Raw repo](https://github.com/ildargiv/rtx3060-strata-tuning): results, logs, configs, tools.
+
+## Optional
+- [llms-full.txt](https://ildargiv.github.io/rtx3060-strata-tuning/llms-full.txt): full concatenated text.
+- [sitemap.xml](https://ildargiv.github.io/rtx3060-strata-tuning/sitemap.xml).
+- [sibling V100 32GB repo](https://github.com/ildargiv/ai-flight-log-v100).
+- [sibling V100 16GB repo](https://github.com/ildargiv/ai-flight-log-v100-16gb).
+
+
+---
+
+
+
+===== README.md =====
+
+# AI Flight Log — RTX 3060 12 GB (Ampere, GA106, sm_86): Qwen3.8-Flash-Next IQ3_XXS on Strata
+
+> **An open, append-only flight log of LLM inference on a 12 GB consumer GPU.**
+> Dated, measurement-first benchmarks of **Qwen3.8-Flash-Next IQ3_XXS** — a 42.9 GB Mixture-of-Experts
+> model with an expert cache in VRAM — running on the **Strata** inference engine on Windows.
+> Every number links to raw evidence. Failures are first-class entries. MIT licensed.
+
+**Short answer:** a 12 GB ASUS RTX 3060 (GA106, `sm_86`, 170 W) runs Qwen3.8-Flash-Next IQ3_XXS at
+the full **262,144-token** context with `--kv q4_0 --kv-resident 32768`. Decode lands at **44.2 tok/s**
+at 262K and **47.8 tok/s** at 131K; the single biggest tuning win was `STRATA_ROUTE_PRIOR=1.5`,
+which lifted decode **44.2 → 61.0 tok/s** (+38%) by raising the expert-cache hit rate **61.6% → 91.6%**
+and cutting PCIe misses **6.3% → 1.0%**. A fixed `--prefill 7168` added **+6.8% / +4.3%** prefill on
+long prompts. A volatile in-RAM unlock took tensor GEMM to the full GA106 rate
+(**48.66 / 48.64 / 48.77 TF/s** FP16-acc) and gave **+6.8–8.9%** Strata prefill, while decode stayed
+within noise and remained CPU/RAM-expert-bound.
+
+- **What:** flight log, not a one-shot benchmark — dated entries, append-only, raw results + logs + configs.
+- **Anchor line (comparable over time):** one ASUS RTX 3060 12 GB · Qwen3.8-Flash-Next IQ3_XXS · 262,144 context · `--kv q4_0 --kv-resident 32768` · Strata 0.1.54 (Windows).
+- **Rules:** [`RULES.md`](RULES.md) · **Entry template:** [`TEMPLATE.md`](TEMPLATE.md) · **Terminology:** [`GLOSSARY.md`](GLOSSARY.md) · **FAQ:** [`FAQ.md`](FAQ.md)
+- **Index + machine-readable feed:** [`journal/README.md`](journal/README.md) · [`journal/feed.jsonl`](journal/feed.jsonl)
+- **Proven settings:** [`WORKING.md`](WORKING.md) · **Dead ends:** [`DEAD-ENDS.md`](DEAD-ENDS.md)
+- **Maintainer:** [ildargiv](https://github.com/ildargiv) (Ildar Gaisin) · **License:** [MIT](LICENSE)
+- **Language:** English (US). Numbers are standardized; units are explicit. Original-language fragments in raw logs are preserved verbatim as evidence.
+
+**Last updated:** 2026-12-02 · **Last journal entry:** [008](journal/entries/008.md) (2026-12-02, correction) · **Started:** 2026-10-31 · **Entries:** 8 · **Last correction:** [008](journal/entries/008.md)
+
+---
+
+## Table of contents
+
+- [What this is](#what-this-is)
+- [TL;DR — key findings](#tldr--key-findings)
+- [Hardware and software](#hardware-and-software)
+- [Model and configuration](#model-and-configuration)
+- [Method](#method)
+- [Anchor configuration](#anchor-configuration)
+- [Results index](#results-index)
+- [Headline results](#headline-results)
+- [Unlock (non-anchor)](#unlock-non-anchor)
+- [Fleet lineage](#fleet-lineage)
+- [Repository layout](#repository-layout)
+- [Frequently asked questions](#frequently-asked-questions)
+- [Contributing / adding an entry](#contributing--adding-an-entry)
+- [Machine-readable data](#machine-readable-data)
+- [Citation](#citation)
+- [License](#license)
+
+---
+
+## What this is
+
+`rtx3060-strata-tuning` is a **measurement-first engineering journal** for running a large
+**Mixture-of-Experts (MoE)** language model on a **single 12 GB consumer GPU** — the ASUS GeForce
+RTX 3060 12 GB, Ampere GA106, compute capability `sm_86`.
+
+The model does not fit in VRAM: 42.9 GB of experts are streamed from system RAM through a VRAM
+**expert cache**, with the KV cache partly resident. The interesting questions are therefore not
+"does it fit?" but *which knob actually moves throughput*, *how large the cache can be at a given
+context*, and *what the card's tensor ceiling looks like once the artificial half-rate path is gone*.
+
+This repo answers with a **flight log**: dated, append-only entries; a fixed anchor line for
+comparability; two clearly separated classes of numbers; raw artifacts; and a machine-readable feed.
+A **failed measurement is a first-class entry** with the same rank as a passing one.
+
+It is **not** a marketing benchmark, a leaderboard, or a one-shot test. It is a running record of
+what was tried, what worked, what failed, why, and how to reproduce it.
+
+---
+
+## TL;DR — key findings
+
+1. **12 GB holds a 42.9 GB MoE model at 262K.** Qwen3.8-Flash-Next IQ3_XXS streams from RAM;
+   VRAM is spent on a ~2.1K-slot expert cache, KV streaming, attention weights, and the MTP drafter.
+   Full **262,144** context works. ([001](journal/entries/001.md), [002](journal/entries/002.md)).
+2. **Routing, not speculation, was the bottleneck.** `STRATA_ROUTE_PRIOR=1.5` raised decode
+   **44.2 → 61.0 tok/s** (+38%), expert hit **61.6% → 91.6%**, PCIe misses **6.3% → 1.0%**
+   ([003](journal/entries/003.md)).
+3. **A fixed prefill chunk helps long prompts.** `--prefill 7168` instead of auto: **+6.8%** at
+   34.8k and **+4.3%** at 138.9k prompt tokens; short prompts within noise ([004](journal/entries/004.md)).
+4. **The engine log is the only source of truth.** An early SSE-based harness reported
+   **103.3 / 128.6 tok/s** where the engine logged **47.8 / 45.5**; the wrong files are kept on
+   purpose ([005](journal/entries/005.md), `results/methodology-failures/`).
+5. **The unlock is real but volatile.** The in-RAM UEFI transaction reached the full GA106 tensor
+   rate — **48.66 / 48.64 / 48.77 TF/s** FP16-acc — but the state does not survive power-off
+   ([006](journal/entries/006.md), [007](journal/entries/007.md)).
+6. **Unlocked silicon buys prefill, not decode.** Strata prefill rose **+6.8 / +8.9 / +8.7 / +7.6%**
+   against the locked baseline; decode movement was inside noise and the card sat at ~167 W of 170 W
+   under decode load ([007](journal/entries/007.md)).
+7. **Two kinds of numbers are never mixed.** `engine` (engine's own timings) vs `client` (TTFT +
+   tok/s over HTTP at the client). See [Method](#method).
+
+---
+
+## Hardware and software
+
+| Component | Detail (as recorded) |
+| --- | --- |
+| **GPU** | ASUS GeForce **RTX 3060 12 GB**, GA106, PCI ID `10de:2504`, subsystem `1043:881d`, vBIOS `94.06.2f.00.cb`, **170 W** limit, driver **616.92**. |
+| **PCIe link** | **Gen3 x16** in every measurement (board and card are 4.0-capable; Gen4 not tested here). Engine probe: **13.4 GB/s** host→device. |
+| **Clocks under decode** | ~**1935 MHz**, **133–135 W**, **57 °C**, 99% util — no throttling. |
+| **CPU** | AMD **Ryzen 7 5700G**, 8c/16t (Zen 3, iGPU drives the display). CPU expert pool: **7 workers on 8 physical cores**, ~**68–74 µs** per missed expert. |
+| **RAM** | 2×32 GB Patriot 3200 C16, **running at 3000 MT/s** (DOCP off). |
+| **Storage / OS** | Model on a local SSD. **Windows 10 Pro 19045**, Secure Boot off. |
+| **Engine** | Strata app **0.2.8**, engine **0.1.54**, bundled **CUDA 13** runtime. |
+
+> **Ampere note.** GA106 is `sm_86`, not Volta and not Hopper. The RTX 3060 12 GB has a 170 W board
+> limit and 12 GB of GDDR6; the 8 GB variant of the same name is a different card and is not covered.
+
+---
+
+## Model and configuration
+
+| Field | Value |
+| --- | --- |
+| **Model** | Qwen3.8-Flash-Next GSQ-RCO **IQ3_XXS** |
+| **Format** | GGUF, 2 shards, **42.9 GB** of experts, pack `iq3_xxs` |
+| **Drafter** | MTP draft layer, **820 MiB** in VRAM |
+| **Native context** | **262,144** tokens |
+| **KV** | `--kv q4_0 --kv-resident 32768` (32,768 of 131,072 / 262,144 cells resident) |
+| **Expert cache** | `--expert-cache auto` → **2,204 slots / 3.62 GiB** (131K, one run); **2,232 / 3.67 GiB** (131K, reserve 1200); **2,089 / 3.43 GiB** (262K, reserve 1200); **1,887 / 3.10 GiB** (262K, reserve 1536) |
+| **Speculative** | `--spec 4`, `--spec-min-p 0.70` (baseline) / `0.50` (fast) |
+| **Conversation cache** | 6 GiB, `--conversation-cache-min-tokens 2048`, `--conversation-cache-park-gain 256` |
+| **Vision** | On, mmproj BF16 (the config's `vision` block re-adds `--vision`) |
+
+Ready-made launch configs: [`configs/strata-agent.json`](configs/strata-agent.json) (baseline) and
+[`configs/strata-fast.json`](configs/strata-fast.json) (final fast config, `STRATA_ROUTE_PRIOR=1.5`,
+`--prefill 7168`). Host paths are replaced with `<STRATA>` / `<DATA>` placeholders; no secrets.
+
+The whole model does **not** fit in 12 GB of VRAM — and does not need to. **42.9 GB in 12 GB means
+the expert cache is the product.** VRAM is allocated to expert cache, KV streaming, attention
+weights, and the MTP drafter; the rest is streamed from system RAM over PCIe.
+
+---
+
+## Method
+
+Two clearly labelled layers of numbers; **never mixed** (RULES #6):
+
+| Class | Source | Measures |
+| --- | --- | --- |
+| **`engine`** | Engine log line `prompt … = … reused + … read … (X tok/s), … generated … (Y tok/s)`; parsed by `scripts/bench_3060.py` / `scripts/engine_log_table.py` | Engine-internal timings. |
+| **`client`** | Harness over HTTP/SSE (`scripts/bench_3060.py` early mode) | **TTFT** + tok/s at the client; prefill includes TTFT and stream overhead, so **client prefill < engine prefill**. |
+
+**Comparability rules.** Anchor line is fixed. Decode without **n=4 repeats** on an idle server is
+an observation, not a conclusion. Differences **< 3 tok/s** are "within noise". Runs under agent
+traffic are tagged `under-traffic`. Comparisons with the V100 cards link to the sibling repos, never
+merged in one table. See [`RULES.md`](RULES.md).
+
+**Reproducibility.** Every entry cites raw `results/`, `configs/`, `scripts/`. Nothing is published
+without raw data. No secrets are published; host paths are placeholders. Measured numbers are
+authoritative; corrections are **new entries**, never silent edits (append-only).
+
+**GEMM harness.** Separate from Strata: MSVC (VS 2022), CUDA 12.6 `nvcc`, `-arch=sm_86`,
+cuBLAS 12.8, 4096×4096, 15 s per run, 3 runs, NVML sampling every 200 ms, Strata server stopped.
+
+---
+
+## Anchor configuration
+
+The single comparable line, re-measured at every stable engine release (RULES #4):
+
+```
+GPU:      one ASUS RTX 3060 12 GB (GA106, sm_86), PCIe Gen3 x16, 170 W
+Engine:   Strata 0.1.54 (app 0.2.8), bundled CUDA 13, Windows 10 Pro 19045
+Model:    Qwen3.8-Flash-Next GSQ-RCO IQ3_XXS (42.9 GB experts, MTP 820 MiB)
+Context:  --max-context 262144
+KV:       --kv q4_0 --kv-resident 32768
+Experts:  --expert-cache auto          (→ ~2,089 slots / 3.43 GiB at reserve 1200)
+Spec:     --spec 4 --spec-min-p 0.70
+Cache:    --conversation-cache-mib 6144
+```
+
+The **fast configuration** adds `STRATA_ROUTE_PRIOR=1.5` and `--prefill 7168`
+([`configs/strata-fast.json`](configs/strata-fast.json)). Strata documents a quality risk
+(repetition, weaker long agentic runs) for the routing prior; that risk is tracked separately and is
+**not evaluated here**. The unlock and the memory overclock are **non-anchor** branches.
+
+---
+
+## Results index
+
+Anchor entries (class `engine`/`client` labelled inside; full detail in each entry):
+
+| Date | Entry | Engine | What |
+| --- | --- | --- | --- |
+| 2026-10-31 | [001](journal/entries/001.md) | 0.1.54 (app 0.2.8) | **Baseline 131K.** prefill **692.3 tok/s** @ 7,063 t, decode **47.8 tok/s**; expert cache 2,204–2,232 slots; the early SSE benchmark wrongly reported 103.3 / 128.6 tok/s. |
+| 2026-10-31 | [002](journal/entries/002.md) | 0.1.54 | **262K enabled.** prefill **617.1 tok/s**, decode **~44.2 tok/s** (44.4–46.0 in other runs); expert cache smaller (2,232 → 1,887 slots in the compared runs); cause not isolated. |
+| 2026-10-31 | [003](journal/entries/003.md) | 0.1.54 | **Route prior.** `STRATA_ROUTE_PRIOR=1.5`: decode **44.2 → 61.0 tok/s** (code 63.1), hit **61.6% → 91.6%**, PCIe misses **6.3% → 1.0%**; `--spec-min-p` and the reserve attribution gave no real gain. |
+| 2026-10-31 | [004](journal/entries/004.md) | 0.1.54 | **Fixed prefill chunk.** `--prefill 7168`: long-prompt prefill **+6.8%** (34.8k) and **+4.3%** (138.9k); decode movement under traffic not attributed. |
+| 2026-10-31 | [005](journal/entries/005.md) | 0.1.54 | **Methodology.** Engine-log timing instead of SSE, nonce prompts, restart/port/`n_ctx` checks, the vision block, `under-traffic` decode treated as noise. |
+| 2026-10-31 | [006](journal/entries/006.md) | pre-boot (GA106) | **Unlock.** Preflight passed; transaction #1 completed but did not survive later boots; SS0 bit-30 gate variance; RUN10 completed with `SS0=0x88888888` / `SS1=0x8` after FLR (volatile). |
+| 2026-10-31 | [007](journal/entries/007.md) | 0.1.54 (RUN10) | **Unlocked GEMM + Strata.** GEMM **48.66 / 48.64 / 48.77 TF/s** FP16-acc (25.0–25.4 TF/GHz, power-capped); Strata prefill **+6.8–8.9%**; decode within noise; memory OC overlapped the large sizes. |
+| 2026-12-02 | [008](journal/entries/008.md) | n/a (correction) | **Correction to 002 and 004.** 262K expert-cache slot attribution and one 4,392-token prefill cell; no measured number changed. |
+
+Machine-readable index: [`journal/feed.jsonl`](journal/feed.jsonl). Compact index:
+[`journal/INDEX.md`](journal/INDEX.md). Full human index: [`journal/README.md`](journal/README.md).
+
+---
+
+## Headline results
+
+**Tuning on the locked card (class `engine`, 262K unless noted):**
+
+| Config | Decode tok/s | Prefill tok/s (7k) | Expert hit | PCIe misses |
+| --- | ---: | ---: | ---: | ---: |
+| 131K starting point (pcie-frac 0.35, min-p 0.70) | 47.8 | 692 | — | — |
+| 262K, same settings | 44.2 | 617 | — | — |
+| + `--spec-min-p 0.5` | 44.0 | 618 | — | — |
+| **+ `STRATA_ROUTE_PRIOR=1.5`** | **61.0** (code 63.1) | 619 | **91.6%** | **1.0%** |
+| fast, `--vram-reserve-mib 1408` | 58.6 | 611 | — | — |
+
+Sweep on the fast config (256 generated tokens, unique nonce, 2 repeats, min–max): decode
+**62.2** (59.9–64.6) at 1.2k · **69.7** (65.9–73.5) at 4.4k · **56.1** (55.5–56.7) at 34.8k ·
+**60.9** (59.8–62.0) at 138.9k tok/s; prefill **233.8 / 539.1 / 640.9 / 641.0 tok/s**.
+
+**Prefill with a fixed chunk (class `engine`, 2 repeats per size, `0 reused`):**
+
+| prompt t | prefill auto | prefill 7168 | Δ |
+| ---: | ---: | ---: | ---: |
+| 1 152 | 233.8 | 228.6 | −2.2% |
+| 4 392 | 539.1 | 534.4 | −0.9% |
+| 34 759 | 640.9 | **684.7** | **+6.8%** |
+| 138 853 | 641.0 | **668.7** | **+4.3%** |
+
+**Quality note:** `STRATA_ROUTE_PRIOR=1.5` is documented by Strata with risk of repetition and
+weaker long agentic runs — not evaluated here. Treat the fast config as a speed branch until a
+quality check exists.
+
+---
+
+## Unlock (non-anchor)
+
+Entry [006](journal/entries/006.md) records a pre-boot, in-RAM UEFI transaction on the GA106 card:
+nothing was written to flash, and the state does **not** survive a full power-off. Entry
+[007](journal/entries/007.md) measures what that state does.
+
+| GEMM (unlocked, TF/s, run1/2/3) | Avg power | SM MHz (med) |
+| --- | ---: | ---: |
+| FP16×FP32-acc: **48.66 / 48.64 / 48.77** | 131 W | 1942–1950 |
+| BF16×FP32-acc: 50.57 / 50.44 / 50.50 | 147 W | 1980–1995 |
+| FP16×FP16: 47.93 / 47.81 / 47.82 | 122 W | 1792–1800 |
+| FP32: 8.31 / 8.31 / 8.29 | 138 W | 1815–1822 |
+
+**25.0–25.4 TF/GHz** FP16-acc — the GA106 ceiling, with the 170 W limit binding (reason bit `0x4`).
+In Strata the unlocked state showed up as prefill **+6.8 / +8.9 / +8.7 / +7.6%** across the sweep
+sizes (the two largest partially overlapped a memory OC to 7464 MHz). Decode movement stayed within
+noise; under decode load the card held a median **167 W of 170 W** over 45 min (1,318 samples,
+73 °C, SM 1957 MHz, bit `0x4` in 871/1,318 samples), so decode remained CPU/RAM-expert-bound.
+
+**Locked-state GEMM on this exact card is `not measured`.** The next full power-off is the clean
+opportunity to take it before any unlock.
+
+---
+
+## Fleet lineage
+
+This is the **first card** in a measurement series by the same maintainer:
+
+1. **rtx3060-strata-tuning** — **ASUS RTX 3060 12 GB** (this repo)
+2. [cmp90hx-strata-tuning](https://github.com/ildargiv/cmp90hx-strata-tuning) — CMP 90HX
+3. [ai-flight-log-v100](https://github.com/ildargiv/ai-flight-log-v100) — **Tesla V100 32 GB**
+4. [ai-flight-log-v100-16gb](https://github.com/ildargiv/ai-flight-log-v100-16gb) — **Tesla V100 16 GB**
+
+**Sibling repos** cover Volta at 32 GB and 16 GB. Numbers from different architectures, memory
+sizes, KV dtypes, or operating systems are never presented as one series (RULES #12). The
+interesting cross-card question — *what changes when the card has 12 GB, a 170 W cap, and a
+half-rate tensor path?* — is answered here and only here.
+
+---
+
+## Repository layout
+
+```
+README.md              This overview (English).
+RULES.md               Flight-log rules: append-only, failure classes, noise, anchor, schema.
+TEMPLATE.md            Canonical entry template.
+GLOSSARY.md            Terminology / common-data dictionary (English).
+FAQ.md                 Frequently asked questions.
+WORKING.md             Proven settings for this card (copy as-is).
+DEAD-ENDS.md           Already-proven dead ends (do not repeat).
+SEO.md                 SEO + GEO notes.
+LICENSE                MIT.
+journal/
+  README.md            Human-readable index of all entries.
+  INDEX.md             Compact one-line index.
+  feed.jsonl           Machine-readable feed: one JSON object per entry.
+  entries/NNN.md       Dated entries (append-only), 001…008.
+configs/               Launch configs: strata-agent.json, strata-fast.json.
+results/
+  raw/                 Per-run JSON (bench sweeps, GEMM, power logs).
+  methodology-failures/ Wrong measurements kept on purpose.
+  engine-log-excerpts.txt
+evidence/asus3060/     UEFI preflight / transaction / refusal logs.
+scripts/               Measurement scripts (bench_3060.py, bench_sweep.py, engine_log_table.py).
+assets/                Strata Monitor screenshot.
+tools/
+  build_site.py        Static-site generator for site/.
+  site_style.css       Site stylesheet.
+site/                  Generated static website (SEO + GEO), see site/README.md.
+docs/                  GitHub Pages copy of site/.
+translations/          README + FAQ in 8 languages (es, pt, fr, de, zh-Hans, hi, ar, ru).
+```
+
+---
+
+## Frequently asked questions
+
+**Can a 12 GB RTX 3060 run a 42.9 GB model?**
+Yes. Qwen3.8-Flash-Next IQ3_XXS streams from system RAM; 12 GB of VRAM holds the expert cache, KV
+streaming, attention weights, and the MTP drafter. Full **262,144** context works on Windows with
+Strata 0.1.54.
+
+**What is the single best setting?**
+`STRATA_ROUTE_PRIOR=1.5`. Decode **44.2 → 61.0 tok/s** (+38%), expert hit **61.6% → 91.6%**, PCIe
+misses **6.3% → 1.0%**. It is an environment variable, not a launch argument — see
+[`configs/strata-fast.json`](configs/strata-fast.json). Quality on long agentic runs was not
+evaluated.
+
+**Does the unlock help Strata?**
+Yes for prefill: **+6.8 / +8.9 / +8.7 / +7.6%** over the locked baseline. Decode stayed within
+noise and is bound by the CPU/RAM expert pool and the 170 W cap. The unlock is volatile in-RAM state
+and does not survive power-off.
+
+**What do "engine" and "client" mean?**
+`engine` = engine-internal timings from the log line; `client` = TTFT + tok/s over HTTP. Never mix;
+client prefill < engine prefill. Numbers without n=4 on an idle server are observations; <3 tok/s is
+within noise.
+
+**Is this a benchmark or a flight log?**
+A **flight log**: append-only dated entries, raw evidence, failures first-class, corrections are new
+entries, a fixed anchor for comparability.
+
+**Why is locked-state GEMM `not measured`?**
+The card was unlocked before a locked GEMM baseline was taken, and the unlock state does not survive
+power-off. It is recorded as a gap, not estimated.
+
+> Full list: [`FAQ.md`](FAQ.md).
+
+---
+
+## Translations
+
+Full README + FAQ translations: [Español](translations/es/README.md) ·
+[Português](translations/pt/README.md) · [Français](translations/fr/README.md) ·
+[Deutsch](translations/de/README.md) · [简体中文](translations/zh-Hans/README.md) ·
+[हिन्दी](translations/hi/README.md) · [العربية](translations/ar/README.md) ·
+[Русский](translations/ru/README.md). English is canonical; numbers are identical in every language.
+
+## Contributing / adding an entry
+
+1. Read [`RULES.md`](RULES.md) and copy [`TEMPLATE.md`](TEMPLATE.md).
+2. **Capture raw first:** put run output in `results/`, evidence in `evidence/`, configs in
+   `configs/`. *No raw file → no entry.*
+3. Fill every field; **never invent data** — write `not measured`. A failed measurement is a full
+   entry (include *how to recognize it* + *what to do instead* + a `class`).
+4. Keep the **anchor** clean; experimental branches are separate, non-anchor entries.
+5. **Append-only:** next number `NNN+1`; never renumber or rewrite history; corrections are new
+   `correction` entries.
+6. Add one `journal/feed.jsonl` line matching the schema in `RULES.md`.
+7. English. Standardized numbers/units. See [`GLOSSARY.md`](GLOSSARY.md). Site: <https://ildargiv.github.io/rtx3060-strata-tuning/>.
+
+---
+
+## Machine-readable data
+
+- [`journal/feed.jsonl`](journal/feed.jsonl) — one JSON object per entry (`id`, `date`, `kind`,
+  `class`, `anchor`, `hardware`, `engine`, `summary`, `numbers`, `links`).
+- `results/raw/*.json` — raw sweep, GEMM, and power-log output.
+- `results/methodology-failures/*.json` — wrong measurements kept as evidence.
+- `evidence/asus3060/*.txt` — UEFI preflight and transaction logs.
+- Site copy: `site/data/feed.jsonl`; generated `site/sitemap.xml`, `site/robots.txt`,
+  `site/llms.txt`, `site/llms-full.txt`, JSON-LD in HTML. See [`SEO.md`](SEO.md).
+
+---
+
+## Citation
+
+```bibtex
+@misc{gaisin2026aiflightlogrtx3060,
+  title  = {AI Flight Log — RTX 3060 12 GB (Ampere, GA106, sm\_86): Qwen3.8-Flash-Next IQ3\_XXS on Strata},
+  author = {Gaisin, Ildar},
+  year   = {2026},
+  month  = dec,
+  url    = {https://github.com/ildargiv/rtx3060-strata-tuning},
+  note   = {Append-only LLM-inference flight log; last updated 2026-12-02; MIT License},
+  license= {MIT}
+}
+```
+
+---
+
+## License
+
+[MIT](LICENSE) © 2026 Ildar Gaisin. Raw logs may contain verbatim original-language fragments
+preserved as evidence; the English rendering is a faithful translation and does not alter measured
+numbers.
+
+<!-- SEO/GEO keywords (natural, non-stuffed):
+RTX 3060 12GB LLM inference, ASUS RTX 3060 12GB, Ampere GA106, sm_86, Qwen3.8-Flash-Next IQ3_XXS,
+42.9GB MoE model on 12GB VRAM, Mixture-of-Experts, expert cache, Strata engine Strata 0.1.54,
+STRATA_ROUTE_PRIOR, --prefill 7168, kv q4_0 kv-resident 32768, 262144 context, speculative decoding,
+GPU unlock GA106 in-RAM UEFI, GEMM TF/s FP16 accumulate, Windows 10 LLM inference, PCIe Gen3 x16,
+LLM flight log, append-only benchmark, engine-class client-class, Ryzen 7 5700G, 170 W power limit. -->
+
+
+
+===== RULES.md =====
+
+# Flight-log rules
+
+English-only. Append-only measurement log. These rules keep entries comparable and honest. The
+machine-readable schema in rule 7 must match `journal/feed.jsonl`. See `TEMPLATE.md` for the entry
+shape and `GLOSSARY.md` for terminology.
+
+1. **Append-only.** Entries are never edited retroactively. If a number was wrong, add a new
+   **correction** entry (`kind: correction`, title `Correction to No. NNN`). The old entry stays
+   as-is: the value of a flight log is seeing *what was known, and when*. Translating an entry into
+   English does not change measured numbers. **Append-only concerns facts, not byte-identity:** this
+   English rendering reformats, fixes stale metadata, and normalizes schema without changing any
+   measured number; the original-language originals remain in version control; raw `results/`,
+   `evidence/`, `configs/`, and `scripts/` are untouched. A corrected number always arrives as a
+   new `correction` entry (see No. 008).
+2. **Failure is a first-class entry, same rank as success.** Every failed or aborted measurement
+   requires two fields: **how to recognize it** (signal / log line / anomalous number) and
+   **what to do instead** (fix / workaround). Otherwise it is a complaint, not data. Never invent
+   data; write `not measured`.
+3. **Failure class** — one of: `hardware` / `driver` / `engine` / `config` / `operator` (my own
+   action error) / `harness` (measurement error). `operator` = the human ran it wrong; `harness`
+   = the measuring tool was wrong; `engine` = the inference engine; `hardware` = the card/host;
+   `driver` = GPU driver; `config` = wrong settings. Classifying failures shows where the system
+   breaks most often. (An entry may also carry topic `class` tags — see rule 7; failure class is
+   separate.)
+4. **Anchor.** One comparison line, re-measured at every stable engine release:
+   **RTX 3060 12 GB (GA106, 170 W) + Qwen3.8-Flash-Next IQ3_XXS + 262,144 context +
+   `--kv q4_0 --kv-resident 32768` + Strata 0.1.54 (Windows).** The **fast configuration** adds
+   `STRATA_ROUTE_PRIOR=1.5`; Strata documents a quality risk for long agentic runs, so that risk is
+   tracked separately from the speed anchor and is **not evaluated here**. Experimental branches
+   (unlock, memory overclock, other toggles) are separate, **non-anchor** entries and do not move
+   the anchor. Comparisons with the V100 cards link to the sibling repos; never merge the two
+   series in one table.
+5. **Noise.** Decode without **n=4 repeats on an idle server** is an observation, not a conclusion.
+   Differences **< 3 tok/s** are recorded as **"within noise"**. Runs under agent traffic are
+   tagged **`under-traffic`**.
+6. **Two number classes are never mixed.** **`engine`** = engine timings (the log line
+   `prompt … = … reused + … read … generated … (X tok/s)`); **`client`** = harness measurements
+   over HTTP/SSE (`scripts/bench_3060.py` early mode: time to first chunk, total time, tok/s).
+   `client` prefill is lower because it includes TTFT and stream overhead. Tables always state the
+   class. The early client decode numbers in this repo were wrong (103.3 / 128.6 tok/s versus
+   47.8 / 45.5 engine) and are kept in `results/methodology-failures/`.
+7. **Machine-readable part.** Every entry is duplicated as one line in `journal/feed.jsonl`.
+   Fields:
+   - `id` (string, `"NNN"`, append-only, no renumbering),
+   - `date` (ISO `YYYY-MM-DD`),
+   - `kind` ∈ **`success` | `failure` | `neutral` | `mixed` | `correction`**,
+   - `class` (array of topic tags, e.g. `hardware`, `driver`, `engine`, `config`, `operator`,
+     `harness`, `baseline`, `tuning`, `bench`, `probe`, `ops`, `unlock`, `non-anchor`; distinct
+     from the failure class in rule 3),
+   - `anchor` (boolean; `true` only for the anchor line; default `false`),
+   - `hardware` and `engine` (non-empty strings with the real card/engine, never `same`/`null`),
+   - `summary` (one line),
+   - `numbers` (object; `{}` if none; **no new numbers here that aren't in the entry**),
+   - `links` (array of repo-relative paths and/or URLs).
+   Failure `kind` entries also carry `failure_class`. (Feed lines are append-only too.)
+8. **Links to raw.** `results/raw/` = JSON/CSV per run; `results/methodology-failures/` = wrong
+   measurements kept on purpose; `evidence/` = UEFI preflight/transaction logs; `configs/` =
+   launch configs; `scripts/` = measurement scripts. **No secrets** are published. Host paths are
+   replaced with `<STRATA>` / `<DATA>` placeholders in the configs. Original-language fragments in
+   raw logs are preserved verbatim; measured numbers are authoritative.
+9. **Publish only after raw.** No run file → no entry. Nothing is published without evidence.
+10. **English, standardized data.** Entries, rules, template, index, and feed are English (US).
+    Units are explicit (`MiB`/`GiB`, `MHz`, `W`, `°C`, `tok/s`, `s`, `ms`, `tokens`, `GB/s`,
+    `TF/s`, `n=`). Numbers use standard form; no thousands ambiguity. Quoted engine output is
+    verbatim (it may contain original-language text or placeholder paths).
+11. **Env-proof rule.** An environment-only setting is not a setting until you can show it reached
+    the engine. `STRATA_ROUTE_PRIOR=1.5` lives in the `env` block of
+    [`configs/strata-fast.json`](configs/strata-fast.json) and is evidenced by the engine's own
+    cache lines (hit rate 61.6% → 91.6%, PCIe misses 6.3% → 1.0%) — not by the launch arguments,
+    where it does not appear. If a value cannot be shown in the config **and** in engine output,
+    record it as `not measured`. Never claim a toggle works because it was typed somewhere.
+12. **Scope.** This log covers one **12 GB Ampere GA106** card on Windows. Volta results belong to
+    [`ai-flight-log-v100`](https://github.com/ildargiv/ai-flight-log-v100) (32 GB) and
+    [`ai-flight-log-v100-16gb`](https://github.com/ildargiv/ai-flight-log-v100-16gb) (16 GB);
+    the CMP 90HX line belongs to
+    [`cmp90hx-strata-tuning`](https://github.com/ildargiv/cmp90hx-strata-tuning). Do not present
+    numbers from different architectures, memory sizes, KV dtypes, or operating systems as one
+    series.
+13. **Corrections to translations.** Translations under `translations/` are faithful renderings of
+    the English canonical. A wrong **number** is corrected by a new English `correction` entry and
+    the translation is updated to match it; a translation is never the place where a number
+    changes.
+
+
+
+===== TEMPLATE.md =====
+
+# Entry template
+
+Append-only. Copy, fill every field, **never invent data** — write `not measured`. Rules:
+[`RULES.md`](RULES.md). Terminology: [`GLOSSARY.md`](GLOSSARY.md). Next number = previous + 1
+(`No. NNN`); never renumber. Corrections are new `correction` entries.
+
+```markdown
+## No. NNN · YYYY-MM-DD · engine X.Y.Z · <title: what and why was measured/tried>
+
+**Conditions:** <card, driver, link, temperature, power limit, what else is on the server>
+**Config:** <config file / key args; where the env value lives; placeholder paths>
+
+### What worked
+- <number/observation> — <how to reproduce>
+
+### What failed  (class: hardware|driver|engine|config|operator|harness)
+- <what broke / surprised>
+  - **How to recognize it:** <signal, log line, anomalous number>
+  - **What to do instead:** <fix / workaround>
+
+### Numbers (if measured; class engine|client; n=repeats)
+| arm | prompt t | reused | prefill tok/s | decode tok/s | note |
+
+### Conclusion
+<what was learned today; what remains unexplained; what to measure next>
+Links: results/…, evidence/…, configs/…, scripts/…, commits.
+```
+
+**Machine part.** Add one matching line to `journal/feed.jsonl` (schema in `RULES.md` rule 7).
+Keep numbers identical to those in the entry. `hardware` and `engine` are full strings, not `same`.
+
+**Language.** English (US). Quoted engine output verbatim. Units explicit. `not measured` instead
+of empty or invented fields. Non-anchor entries set `anchor: false`.
+
+
+
+===== WORKING.md =====
+
+# WORKING — proven settings for an RTX 3060 12 GB (copy as-is)
+
+Verified launch configurations: **card → model/quant → memory → numbers → where the evidence is**.
+Every row is backed by a journal entry and raw data in `results/`. Nothing is picked "by eye": if a
+setting is here, it was measured with the engine's own log line or an A/B with evidence.
+
+Scope: **one ASUS RTX 3060 12 GB (GA106, `sm_86`), Windows 10, 170 W.** For Volta see the sibling
+logs [`ai-flight-log-v100`](https://github.com/ildargiv/ai-flight-log-v100) (32 GB) and
+[`ai-flight-log-v100-16gb`](https://github.com/ildargiv/ai-flight-log-v100-16gb) (16 GB).
+
+---
+
+## Anchor: RTX 3060 12 GB + Qwen3.8-Flash-Next IQ3_XXS, 262,144 context
+
+Evidence: [No. 002](journal/entries/002.md) (262K), [No. 003](journal/entries/003.md) (prior),
+[No. 007](journal/entries/007.md) (unlocked comparison), raw:
+[`results/raw/`](results/raw/), config: [`configs/strata-agent.json`](configs/strata-agent.json).
+
+Conditions: driver 616.92, PCIe Gen3 x16, 170 W limit, Ryzen 7 5700G, 2×32 GB at 3000 MT/s,
+Windows 10 Pro 19045.
+
+Engine arguments (baseline):
+
+```json
+{
+  "args": [
+    "--max-context", "262144",
+    "--kv", "q4_0",
+    "--kv-resident", "32768",
+    "--expert-cache", "auto",
+    "--prefill", "auto",
+    "--spec", "4",
+    "--spec-min-p", "0.70",
+    "--pcie-frac", "0.35",
+    "--vram-reserve-mib", "1200",
+    "--conversation-cache-mib", "6144",
+    "--conversation-cache-min-tokens", "2048",
+    "--conversation-cache-park-gain", "256",
+    "--vision"
+  ]
+}
+```
+
+What you get (engine timings, 262K, 7,063-token probe, `0 reused`):
+
+| Measurement | Value |
+|---|---|
+| prefill | **617.1** tok/s |
+| decode | **44.2** tok/s (44.4–46.0 in other 262K runs) |
+| expert cache | **2,089 slots / 3.43 GiB** at reserve 1200 |
+| KV streaming | 32,768 of 262,144 cells in VRAM, K/V ~**1.69 GiB** pinned |
+| conversation cache | parks long sessions (e.g. 38,009 tokens in 344 ms) |
+
+> The slot count moves with context **and** reserve: 2,232 / 3.67 GiB at 131K reserve 1200;
+> 2,089 / 3.43 GiB at 262K reserve 1200; 1,887 / 3.10 GiB at 262K reserve 1536. Do not compare slot
+> counts across different reserves (No. 002, corrected by No. 008).
+
+---
+
+## Fast config: add `STRATA_ROUTE_PRIOR=1.5` + `--prefill 7168`
+
+Evidence: [No. 003](journal/entries/003.md), [No. 004](journal/entries/004.md), config:
+[`configs/strata-fast.json`](configs/strata-fast.json), raw:
+[`results/raw/bench-3060-262k-prior15.json`](results/raw/bench-3060-262k-prior15.json),
+[`results/raw/bench-3060-262k-prefill7168.json`](results/raw/bench-3060-262k-prefill7168.json).
+
+Changes from the anchor: `STRATA_ROUTE_PRIOR=1.5` in the config's **`env` block** (not in `args`),
+`--spec-min-p 0.5`, `--prefill 7168`.
+
+| Measurement | Baseline | Fast | Δ |
+|---|---:|---:|---:|
+| decode, 7k probe | 44.2 | **61.0** | **+38%** |
+| decode, code task | — | **63.1** | — |
+| prefill, 7k probe | 617.1 | 619 | ~0% |
+| expert hit rate | 61.6% | **91.6%** | +30.0 pp |
+| PCIe misses | 6.3% | **1.0%** | −5.3 pp |
+| prefill, 34.8k | 640.9 | **684.7** | **+6.8%** |
+| prefill, 138.9k | 641.0 | **668.7** | **+4.3%** |
+| prefill, 4.4k | 539.1 | 534.4 | −0.9% |
+| prefill, 1.2k | 233.8 | 228.6 | −2.2% |
+
+Sweep on the fast config (256 generated tokens, unique nonce, 2 repeats, min–max): decode **62.2**
+(59.9–64.6) at 1.2k · **69.7** (65.9–73.5) at 4.4k · **56.1** (55.5–56.7) at 34.8k · **60.9**
+(59.8–62.0) at 138.9k tok/s.
+
+**Verify the env value reached the engine** (RULES #11). `STRATA_ROUTE_PRIOR` is an environment
+variable; it does not appear in the launch arguments. Evidence is the engine's own cache lines:
+
+```text
+strata serve: decode expert cache hit rate: 91.6% ...
+```
+
+If the hit-rate line still reads ~61%, the prior did not reach the process.
+
+> **Quality risk.** Strata documents repetition and weaker long agentic runs for the routing prior.
+> Quality was **not evaluated** here. Treat the fast config as a speed branch until a quality check
+> exists.
+
+---
+
+## Safer VRAM variant: `--vram-reserve-mib 1408`
+
+Evidence: [No. 003](journal/entries/003.md), raw:
+[`results/raw/bench-3060-262k-prior15-res1408.json`](results/raw/bench-3060-262k-prior15-res1408.json).
+
+With the prior on, reserve 1408 gives decode **58.6 tok/s** and prefill **611 tok/s** — below 61.0
+but above the 44 baseline, with a larger VRAM margin. Use it if the 1200 MiB reserve produces
+low-VRAM warnings.
+
+---
+
+## 131,072-context variant
+
+Evidence: [No. 001](journal/entries/001.md), raw:
+[`results/raw/`](results/raw/).
+
+| Measurement | Value |
+|---|---|
+| prefill, 7,063 t | **692.3** tok/s |
+| decode, 256 gen | **47.8** tok/s |
+| expert cache | **2,204 slots / 3.62 GiB** (one run); **2,232 / 3.67 GiB** (reserve 1200) |
+| KV streaming | 32,768 of 131,072 cells, K/V ~**0.84 GiB** pinned |
+
+131K is ~3–4 tok/s faster in decode than 262K in these measurements. The direction is consistent,
+but the cause was not isolated (No. 002).
+
+---
+
+## Unlock (non-anchor, volatile)
+
+Evidence: [No. 006](journal/entries/006.md), [No. 007](journal/entries/007.md), raw:
+[`results/raw/gemm/`](results/raw/gemm/),
+[`results/raw/bench-3060-262k-post-run10-unlocked.json`](results/raw/bench-3060-262k-post-run10-unlocked.json).
+
+A pre-boot, in-RAM UEFI transaction on the GA106. **Nothing is written to flash; the state does not
+survive power-off.** In the one clean session (RUN10), Strata prefill rose **+6.8 / +8.9 / +8.7 /
++7.6%** over the locked baseline; decode stayed within noise.
+
+| GEMM (unlocked, TF/s) | Avg power | SM MHz (med) |
+|---|---:|---:|
+| FP16×FP32-acc: **48.66 / 48.64 / 48.77** | 131 W | 1942–1950 |
+| BF16×FP32-acc: 50.57 / 50.44 / 50.50 | 147 W | 1980–1995 |
+| FP16×FP16: 47.93 / 47.81 / 47.82 | 122 W | 1792–1800 |
+| FP32: 8.31 / 8.31 / 8.29 | 138 W | 1815–1822 |
+
+**25.0–25.4 TF/GHz** FP16-acc, the GA106 ceiling with the 170 W cap binding (reason bit `0x4`).
+
+The two largest sweep sizes partially overlapped a memory OC to **7464 MHz** (from 7301 MHz), so
+their gain contains both factors. Under decode load the card held a median **167 W of 170 W** over
+45 min (1,318 samples, 73 °C, SM 1957 MHz, bit `0x4` in 871/1,318 samples).
+
+**Locked-state GEMM on this exact card is `not measured`.** Take it at the next full power-off,
+before any unlock.
+
+---
+
+## What is NOT a setting in these files
+
+- Numbers from the HTTP stream — the journal requires engine timings ([`RULES.md`](RULES.md) #6).
+- Decode without 4 repeats on an idle server — observation, not a conclusion (#5).
+- A difference <3 tok/s — noise (#5).
+- `--spec-min-p 0.5` as a speed lever — it doubled drafts (106 → 221) but decode did not move
+  (No. 003).
+- Slot counts compared across different `--vram-reserve-mib` values (No. 002 / No. 008).
+- A claimed unlock effect from a Windows session with refused boots in between (No. 006).
+
+
+
+===== DEAD-ENDS.md =====
+
+# DEAD ENDS — already proven not to work on an RTX 3060 12 GB (do not repeat)
+
+Each row: **symptom → diagnosis → what to do instead**. The symptom is the exact line or observation
+you see, so it can be found by search. Sources are the journal entries and raw data.
+
+Scope: **one ASUS RTX 3060 12 GB (GA106, `sm_86`), Windows 10, 170 W.** Volta has its own
+catalogues in [`ai-flight-log-v100`](https://github.com/ildargiv/ai-flight-log-v100) and
+[`ai-flight-log-v100-16gb`](https://github.com/ildargiv/ai-flight-log-v100-16gb).
+
+## Measurement harness
+
+| Symptom | Diagnosis | Do instead |
+|---|---|---|
+| decode reads **103.3** or **128.6 tok/s**, far above the engine log | Decode measured by time to the first SSE chunk; the server emits text in waves | Parse the engine log line `… generated … (X tok/s)`; keep the wrong files in `results/methodology-failures/` (No. 001, No. 005) |
+| the same 34,759-token prompt gives 57.6 and 53.1 tok/s in one run | Agent traffic on the same server | Decode only on an idle server with ≥4 repeats; tag `under-traffic`; prefill can be compared cautiously (±1%) (No. 005) |
+| a 1–2 tok/s "win" disappears on the next run | Difference <3 tok/s is inside the noise floor | Do not publish it as an effect; record as "within noise" (RULES #5) |
+| a benchmark number does not match the log | The stream and the engine measure different things | Engine timing is the source of truth; client timing is a separate class (RULES #6) |
+
+## Restart / operator
+
+| Symptom | Diagnosis | Do instead |
+|---|---|---|
+| restart script prints `READY` but the old server still answers on 8090 | The child process lost the port race; several restarts overlapped | After a restart check the PID on 8090, the newest `engine started` line, and `n_ctx` in `/v1/models` (No. 005) |
+| PowerShell 5.1 fails to parse the restart script | Non-ASCII (Cyrillic) folder path | ASCII-only restart scripts, `$PSScriptRoot` (No. 005) |
+| `--vision` is still in `engine started` after removing it from `args` | A separate `vision` block in the config re-adds the flag | Check the final command line in the log after every restart; edit the block, not only `args` (No. 003, No. 005) |
+
+## Config and tuning
+
+| Symptom | Diagnosis | Do instead |
+|---|---|---|
+| `--spec-min-p 0.5` doubles drafts (106 → 221) but decode stays at ~44 | The limit is the expert cache, not the verification window | Look at the hit-rate / PCIe-miss line; lower min-p only if verification is the bottleneck (No. 003) |
+| decode loss blamed on `--vram-reserve-mib` | With the prior off, reserves 1536 and 1200 gave 44.4 and 44.2 tok/s — no reserve effect | Change one variable at a time; re-check against the old baseline set (No. 003) |
+| expert-cache slot counts "at the same reserve" do not match | The runs used different reserves: 2,232 / 3.67 GiB (131K, 1200), 2,089 / 3.43 GiB (262K, 1200), 1,887 / 3.10 GiB (262K, 1536) | Treat slots as a function of context **and** reserve; compare like with like (No. 002, corrected by No. 008) |
+| 262K decode is 3–4 tok/s below 131K and you want one cause | No isolated "context only" test was run | Fix every other parameter, do ≥4 repeats idle, and test expert-cache size separately (No. 002) |
+
+## Unlock
+
+| Symptom | Diagnosis | Do instead |
+|---|---|---|
+| `cold gates: … ss0=0`, `FINAL status=0x8000000000000006 stage=cold-state attempted=0` | The card was warm or the selector registers were zero; the gate correctly refused | Do not write when the gate does not match; power-cycle and re-check the cold state (No. 006) |
+| cold report shows `SS0=0x13414010` instead of `0x53414010` | One bit differs (bit 30); everything else (PLM/GFW/WPR2/SS1/FB/BAR0) identical | On this GA106, SS0 bit 30 is excluded from the gate; accept both values as a valid cold state (No. 006) |
+| a Windows session after transaction #1 behaves like "locked" | Four refused UEFI boots sat between the transaction and that session; each reinitialized the card | Only the session directly after a successful transaction with no refused boots in between is valid; keep a clean control (No. 006) |
+| unlock "disappears" after a reboot or power-off | The state is volatile in RAM and is not written to flash | Re-run the transaction for each cold session; never treat it as permanent (No. 006, No. 007) |
+| Strata prefill gain looks larger than the unlock alone | The two largest sweep sizes overlapped a memory OC to 7464 MHz | Fix clocks for the whole sweep; separate unlock from memory OC (No. 007) |
+| you want a locked GEMM "before" number | It was never taken on this card; the state is gone after power-off | At the next full power-off, take locked GEMM first, then unlock and repeat (No. 007) |
+
+## Numbers that mean nothing
+
+| Symptom | Diagnosis | Do instead |
+|---|---|---|
+| decode **80–90 tok/s** under Linux (unlocked) | Observed once, logs not collected | Not a measured result; do not put it in a table (No. 007) |
+| decode moved +1.2…+7 tok/s in the unlocked sweep | Runs were `under-traffic`; repeats within one size differed by 7.7 tok/s | Treat as noise; 4 repeats/size on an idle server (No. 007) |
+| a spot check says 618.6 → 756.5 tok/s at 7,063 t | It combines unlock + fixed chunk + memory OC, not a clean A/B | Do not attribute it to one factor (No. 007) |
+| an entry was published before the run finished | No raw file existed | Do not commit until raw files exist in `results/` (RULES #9) |
+
+## Common operator traps (already paid for)
+
+- Letting the SSE stream define decode speed — it lies by design (waves).
+- Comparing slot counts across different reserves and calling it a context effect.
+- Removing `--vision` from `args` while the config's `vision` block re-adds it.
+- Treating a volatile in-RAM unlock as a permanent card modification.
+- Believing a "READY" banner instead of checking the PID, the newest engine line, and `n_ctx`.
+
+
+
+===== GLOSSARY.md =====
+
+# Glossary — terminology & common data (English)
+
+Standardized vocabulary used across `README.md`, `RULES.md`, `TEMPLATE.md`, `journal/`,
+`feed.jsonl`, and the website. Use these exact spellings for **common data** and SEO/GEO consistency.
+
+## Core entity
+
+| Term | Definition |
+| --- | --- |
+| **AI Flight Log** | This append-only, measurement-first engineering journal. |
+| **flight log** | Dated append-only record; failures first-class; raw evidence; corrections are new entries. |
+| **entry** | One dated journal record `journal/entries/NNN.md` + one `feed.jsonl` line. |
+| **No. NNN** | Entry number, zero-padded 3 digits, append-only, never renumbered. (`№` is not used.) |
+| **anchor** | The fixed comparison line (RULES #4); `anchor: true`. |
+| **non-anchor** | Experimental variant not on the anchor line; `anchor: false`. |
+| **correction** | `kind: correction` entry that fixes a prior entry without changing measured numbers. |
+
+## Hardware
+
+| Term | Definition |
+| --- | --- |
+| **ASUS RTX 3060 12 GB** | NVIDIA Ampere GPU, GA106, 12 GB GDDR6, PCI ID `10de:2504`, subsystem `1043:881d`. |
+| **RTX 3060 12GB** | Canonical short name. (`3060 12 GB`, `3060-12GB`.) |
+| **Ampere** | GPU architecture; `sm_86`. Not Volta (`sm_70`), not Ada (`sm_89`). |
+| **`sm_86`** | CUDA compute capability; engine/GEMM kernels must include `sm_86`. |
+| **GA106** | Ampere die used by the RTX 3060 12 GB. |
+| **170 W** | Board power limit; reason bit `0x4` = power cap. |
+| **PCIe Gen3 x16** | Host link in every measurement; board/card are 4.0-capable, Gen4 untested. |
+| **vBIOS `94.06.2f.00.cb`** | Card firmware as recorded. |
+| **driver 616.92** | NVIDIA driver as recorded. |
+| **Secure Boot off** | UEFI setting during the unlock work. |
+
+## Software / engine
+
+| Term | Definition |
+| --- | --- |
+| **Strata** | Inference engine. app **0.2.8**, engine **0.1.54**, bundled CUDA 13 runtime. |
+| **engine `class`** | Number class `engine`: engine-internal timings. |
+| **`STRATA_ROUTE_PRIOR`** | Routing prior; **1.5** in the fast config; an env variable, not a launch arg. |
+| **MTP** | Multi-token prediction draft layer; **820 MiB** VRAM. |
+| **CUDA 13** | Bundled runtime of Strata 0.1.54 on this host. |
+| **Windows 10 Pro 19045** | OS used for every measurement. |
+
+## Model
+
+| Term | Definition |
+| --- | --- |
+| **Qwen3.8-Flash-Next** | MoE LLM; GSQ-RCO pack. |
+| **IQ3_XXS** | Quantization; pack `iq3_xxs`; GGUF, 2 shards. |
+| **42.9 GB** | Size of the expert weights as recorded. |
+| **MoE** | Mixture-of-Experts; experts streamed from RAM through a VRAM cache. |
+| **native context** | **262,144** tokens. |
+| **MTP draft** | Speculative draft layer, **820 MiB** VRAM. |
+
+## Runtime knobs
+
+| Term | Definition |
+| --- | --- |
+| **expert cache** | VRAM cache of MoE experts; `--expert-cache auto`; **slots** + **GiB**. |
+| **expert cache slot** | One cached expert slot; 2,089 at 262K with reserve 1200 (measured). |
+| **expert hit rate** | % of expert accesses served from VRAM; 61.6% baseline → **91.6%** with prior 1.5. |
+| **PCIe miss** | Expert read over PCIe instead of from VRAM; 6.3% → **1.0%** with prior 1.5. |
+| **KV cache** | Key/value cache; `--kv q4_0` here. |
+| **`--kv q4_0`** | 4-bit KV cache (anchor). |
+| **`--kv-resident`** | Cells kept KV-resident; **32768**. |
+| **`--expert-cache auto`** | Engine sizes the expert cache to free VRAM. |
+| **`--max-context`** | **262144**. |
+| **`--prefill`** | Prefill chunk; `auto` (engine picked 6,400–6,144) or fixed **7168**. |
+| **`--spec` / speculative** | Speculative decoding; `--spec 4`. |
+| **`--spec-min-p`** | Draft acceptance threshold; **0.70** baseline, **0.50** fast. |
+| **`--vram-reserve-mib`** | VRAM reserved for non-cache; **1200** baseline, **1536** for stability, **1408** tested with prior. |
+| **`--conversation-cache-mib`** | Conversation cache; **6144**. |
+| **`--vision`** | Vision tower on (mmproj BF16); the config's `vision` block re-adds the flag. |
+
+## Measurement
+
+| Term | Definition |
+| --- | --- |
+| **prefill** | Prompt processing; **prefill tok/s**. |
+| **decode** | Token generation; **decode tok/s**. |
+| **TTFT** | Time to first token (client). |
+| **`client` class** | TTFT + tok/s over HTTP streaming; includes TTFT + stream overhead; lower prefill than `engine`. |
+| **`engine` class** | Engine-internal timing; not client TTFT. |
+| **reused / read** | `prompt … = N reused + M read`; cached prefix vs freshly read tokens. |
+| **n** | Repeats; **n=4** minimum for a conclusion; n=1 = observation. |
+| **within noise** | Difference **< 3 tok/s**. |
+| **`under-traffic`** | Run while agent traffic is present. |
+| **warmup** | Pre-series warmup run (excluded). |
+| **idle server** | No other load; required for clean n=4. |
+| **GEMM** | Separate matrix-multiply harness (MSVC, CUDA 12.6, `sm_86`, cuBLAS 12.8); 4096×4096. |
+| **TF/GHz** | Tensor throughput normalized by SM clock; 25.0–25.4 unlocked FP16-acc. |
+
+## Failure
+
+| Term | Definition |
+| --- | --- |
+| **failure class** | `hardware` / `driver` / `engine` / `config` / `operator` / `harness`. |
+| **`hardware`** | Card/host fault or gate behavior. |
+| **`driver`** | GPU driver. |
+| **`engine`** | Inference engine. |
+| **`config`** | Wrong settings. |
+| **`operator`** | Human action error. |
+| **`harness`** | Measurement-tool error. |
+| **gate refusal** | UEFI cold-state check did not match the profile; nothing is written. |
+| **SS0 / SS1** | Selector registers in the unlock transaction; `SS0=0x88888888`, `SS1=0x8` after RUN10. |
+| **`not measured`** | Required value when not measured; never invent. |
+
+## Units
+
+`MiB`/`GiB` (memory; 12,288 MiB), `GB` (model size on disk), `MHz` (SM/memory clock),
+`W`, `°C`, `tok/s`, `s`, `ms`, `tokens`, `GB/s`, `TF/s`, `n=`. Context `262144`. Percent `%`.
+
+
+
+===== FAQ.md =====
+
+# Frequently asked questions
+
+**What is AI Flight Log — RTX 3060 12 GB?**
+An open, append-only, measurement-first flight log of LLM inference on a single **12 GB ASUS
+GeForce RTX 3060** (Ampere GA106, `sm_86`). It records dated benchmarks of **Qwen3.8-Flash-Next
+IQ3_XXS** (42.9 GB of experts) on the **Strata** engine under Windows, plus a non-anchor UEFI unlock
+and a memory-overclock spot check, with raw evidence and a machine-readable feed. MIT licensed.
+Maintainer: [ildargiv](https://github.com/ildargiv).
+
+**Can a 12 GB RTX 3060 run a 42.9 GB model?**
+Yes. The model streams from system RAM; 12 GB of VRAM holds the expert cache, KV streaming,
+attention weights, and the MTP drafter. Full **262,144** context works with `--kv q4_0
+--kv-resident 32768` on Strata 0.1.54 / Windows 10.
+
+**What is the single best setting?**
+`STRATA_ROUTE_PRIOR=1.5` (an environment variable, not a launch argument). Decode **44.2 → 61.0
+tok/s** (+38%), expert hit **61.6% → 91.6%**, PCIe misses **6.3% → 1.0%**. It is evidenced by the
+engine's own cache lines, not by the launch arguments. Strata documents a quality risk on long
+agentic runs; that was **not evaluated** here.
+
+**What is the expert cache, and how big is it on 12 GB?**
+A VRAM cache of MoE experts (`--expert-cache auto`). Measured sizes: **2,204 slots / 3.62 GiB** and
+**2,232 / 3.67 GiB** at 131,072 context with reserve 1200; **2,089 / 3.43 GiB** at 262,144 context
+with reserve 1200; **1,887 / 3.10 GiB** at 262,144 with reserve 1536. Slot count is a function of
+context **and** VRAM reserve, not a constant of the card.
+
+**Which GPU driver and OS?**
+NVIDIA driver **616.92** on **Windows 10 Pro 19045**, Secure Boot off. The engine bundles a CUDA 13
+runtime. All measurements are on PCIe **Gen3 x16**; the board and card are 4.0-capable, but Gen4 was
+not tested here.
+
+**Which model and quantization?**
+Qwen3.8-Flash-Next GSQ-RCO **IQ3_XXS**, GGUF, 2 shards, **42.9 GB** of experts, pack `iq3_xxs`,
+MTP draft layer 820 MiB, context **262,144**, `--kv q4_0 --kv-resident 32768`.
+
+**What does "engine class" vs "client class" mean?**
+`engine` = engine-internal timings from the log line `prompt … = … reused + … read … (X tok/s), …
+generated … (Y tok/s)`. `client` = TTFT + tok/s over HTTP/SSE. Never mixed; client prefill < engine
+prefill. See `RULES.md` #6 and `GLOSSARY.md`.
+
+**Why were the early decode numbers wrong?**
+The first harness measured decode by the time to the first SSE chunk; the server emits text in
+waves, producing **103.3 / 128.6 tok/s** instead of **47.8 / 45.5** from the engine log. The wrong
+files are kept in `results/methodology-failures/` on purpose (entry 001 and 005).
+
+**What is a "flight log" / "append-only"?**
+Dated entries, never renumbered; a failed measurement has equal rank; nothing published without raw
+data; corrections are **new** `correction` entries, never silent edits. `journal/feed.jsonl` mirrors
+entries for machines. See `RULES.md`.
+
+**What is the anchor line?**
+One ASUS RTX 3060 12 GB · Qwen3.8-Flash-Next IQ3_XXS · 262,144 · `--kv q4_0 --kv-resident 32768` ·
+Strata 0.1.54 (Windows), re-measured at each stable engine release; experiments are non-anchor.
+`RULES.md` #4.
+
+**Does the unlock help?**
+At the hardware level, yes: unlocked GEMM reached **48.66 / 48.64 / 48.77 TF/s** FP16-acc
+(25.0–25.4 TF/GHz, power-capped), the full GA106 tensor ceiling. In Strata this showed as prefill
+**+6.8 / +8.9 / +8.7 / +7.6%** over the locked baseline. Decode stayed within noise and is bound by
+the CPU/RAM expert pool and the 170 W cap. The state is **volatile in RAM** and does not survive
+power-off.
+
+**Is the unlock safe / permanent?**
+It is a pre-boot, in-RAM transaction: nothing is written to the card's flash, and the state is lost
+on a full power-off or reinitialization. It is **not** a permanent modification. The journal records
+the gate refusals and the one clean session (RUN10) in entry 006.
+
+**Why is locked-state GEMM `not measured`?**
+The card was unlocked before a locked GEMM baseline was taken, and the state does not survive
+power-off. It is recorded as a gap, not estimated. The next full power-off is the clean opportunity.
+
+**What about the 80–90 tok/s decode seen under Linux?**
+It was observed once, unlocked, but logs were not collected. It is not a measured result and is not
+in any table.
+
+**Is there a memory overclock result?**
+A small memory OC to **7464 MHz** (from 7301 MHz) overlapped the two largest unlocked sweep sizes,
+so their prefill gain contains both factors. Under decode load the card held a median **167 W of
+170 W** over 45 min (1,318 samples, 73 °C, SM 1957 MHz, reason bit `0x4` in 871/1,318 samples).
+
+**Can I reproduce it?**
+Use `configs/strata-agent.json` (baseline) or `configs/strata-fast.json` (fast), the anchor above,
+and `scripts/bench_sweep.py`; read decode/prefill from the engine log. Raw `results/`, `configs/`,
+`scripts/` are provided; no secrets; host paths are placeholders; measured numbers are authoritative.
+
+**How do I add an entry?**
+Follow `RULES.md` + `TEMPLATE.md`; capture raw first; never invent; write `not measured`; a failure
+needs *how to recognize* + *what to do instead* + a `class`; append-only; add a `feed.jsonl` line;
+English. `README.md` → Contributing.
+
+**Is there machine-readable data?**
+`journal/feed.jsonl`; `results/raw/*.json`; site `data/feed.jsonl`; `sitemap.xml`; `llms.txt`;
+JSON-LD. See `SEO.md`.
+
+**What license?**
+[MIT](LICENSE) © 2026 Ildar Gaisin.
+
+**Where are the V100 versions?**
+Sibling [`ai-flight-log-v100`](https://github.com/ildargiv/ai-flight-log-v100) (32 GB) and
+[`ai-flight-log-v100-16gb`](https://github.com/ildargiv/ai-flight-log-v100-16gb) (16 GB). Same
+maintainer, different architecture and memory size; numbers are never merged into one series. Fleet
+lineage in `README.md`.
+
+**What's new / last updated?**
+See `journal/README.md`, `journal/feed.jsonl`, entries. **Last updated 2026-12-02; last entry 008**
+(a correction to 002 and 004 that changes no measured number).
+
+
+
+===== SEO.md =====
+
+# SEO & GEO optimization
+
+How this repo and its website are optimized for **classic search engines** (SEO) and **generative
+answer engines** (GEO — being found, understood, and cited by AI). Site source: `site/`, generated
+by `tools/build_site.py`. Base URL (canonical): `https://ildargiv.github.io/rtx3060-strata-tuning`
+(override `SITE_BASE_URL`). **Original data only; no invented facts or images.**
+
+## SEO (search)
+
+- **Unique titles** (< ~60 chars) + **meta description** (~150–160 chars) per page; keyword-rich, natural.
+- **Canonical URLs**; `lang="en"`; semantic HTML5 (`header/nav/main/article/section/footer`, `h1`→`h4`, tables, `code`, `blockquote`).
+- **Open Graph** + **Twitter Card** metadata; `theme-color`; `viewport`; `robots`; `author`.
+- **`robots.txt`** allows all crawlers (incl. AI) + `sitemap`; **`sitemap.xml`** with `lastmod`.
+- **Internal linking**: TOC, cross-links README↔RULES↔TEMPLATE↔GLOSSARY↔FAQ↔WORKING↔DEAD-ENDS↔journal↔entries↔raw↔sibling.
+- **Performance**: static, no JS required, minimal CSS, no external fonts/images, no trackers.
+- **Accessibility**: skip link, `aria`, `scope`, `caption`, sufficient contrast, `prefers-reduced-motion`, responsive.
+- **Content**: answer-first; `TL;DR`; FAQ; consistent terminology (`GLOSSARY.md`); original data; dated.
+- **Structured data** (`application/ld+json`, schema.org): `Organization`, `WebSite`, `Dataset`,
+  `SoftwareSourceCode`, `Article`, `BreadcrumbList`, `FAQPage`, `ItemList`.
+- **Hreflang**: the home and FAQ pages declare alternates for `en`, `es`, `pt`, `fr`, `de`,
+  `zh-Hans`, `hi`, `ar`, `ru`, plus `x-default`; each translated page declares its own `lang`
+  (and `dir="rtl"` for Arabic).
+
+## GEO (generative engines)
+
+- **Answer capsules**: concise, self-contained facts; stable entity names; explicit units; dates.
+- **Entity clarity**: one canonical name per thing (see `GLOSSARY.md`); aliases noted; no ambiguity
+  (`ASUS RTX 3060 12 GB`, `Ampere GA106 sm_86`, `Qwen3.8-Flash-Next IQ3_XXS`, `Strata`, `anchor`,
+  `non-anchor`).
+- **Citable facts + raw sources**: every number links to `results/`, `evidence/`, `configs/`, entry;
+  license; author; canonical.
+- **Machine-readable**: `journal/feed.jsonl` (schema in `RULES.md`), `results/raw/*.json`, JSON-LD,
+  sitemap.
+- **`llms.txt`** + **`llms-full.txt`**: curated map + full text for LLMs (llmstxt.org style).
+- **AI-crawler friendly `robots.txt`**: explicitly allow `GPTBot`, `OAI-SearchBot`, `ChatGPT-User`,
+  `Google-Extended`, `Googlebot`, `Bingbot`, `ClaudeBot`, `Claude-Web`, `PerplexityBot`, `CCBot`,
+  `Applebot`, etc.
+- **Freshness**: `dateModified`, "Last updated", append-only dated entries; corrections are new entries.
+- **Honesty/calibration**: `engine` vs `client`, `n=4`, `within noise <3 tok/s`, `not measured`,
+  `non-anchor`, uncontrolled-comparison warnings, `not evaluated`, no fabricated data.
+- **FAQ + glossary** mirror likely questions; consistent keywords; no keyword stuffing (hidden block
+  in README is reference only).
+
+## Keywords (natural; includes model + engine names)
+
+RTX 3060 12GB LLM inference · ASUS RTX 3060 12GB · NVIDIA RTX 3060 12GB · Ampere GA106 · sm_86 ·
+Qwen3.8-Flash-Next IQ3_XXS · Qwen3.8-Flash-Next · GSQ-RCO · IQ3_XXS · GGUF · 42.9GB MoE model on
+12GB VRAM · Mixture-of-Experts · MoE · expert cache · Strata engine · Strata 0.1.54 · Windows 10 ·
+`STRATA_ROUTE_PRIOR` · `--prefill 7168` · `--kv q4_0` · `--kv-resident 32768` · 262144 context ·
+speculative decoding · MTP · GA106 unlock · UEFI in-RAM unlock · GEMM TF/s · FP16 accumulate ·
+170 W power limit · Ryzen 7 5700G · PCIe Gen3 x16 · LLM flight log · append-only benchmark ·
+engine class · client class · n=4 · within noise · not measured.
+
+## Build
+
+```bash
+pip install markdown
+python tools/build_site.py            # outputs site/
+SITE_BASE_URL=https://example.com python tools/build_site.py
+```
+
+Deploy `site/` to any static host / GitHub Pages. No build step is needed to *read* `site/`.
+
+
+
+===== journal/README.md =====
+
+# Flight log
+
+Index of dated entries. **Language policy:** English-only (US); entries, rules, template, and this
+index are English; quoted engine output is verbatim; raw logs may contain original-language
+fragments preserved as evidence. **Append-only** — corrections are new `correction` entries, see
+[`../RULES.md`](../RULES.md). Anchor line: see [`../README.md`](../README.md#anchor-configuration).
+
+**Machine feed:** [`feed.jsonl`](feed.jsonl) (schema in `RULES.md` #7). **Compact index:**
+[`INDEX.md`](INDEX.md). **Raw runs:** [`../results/`](../results/). **Evidence:**
+[`../evidence/`](../evidence/). **Terminology:** [`../GLOSSARY.md`](../GLOSSARY.md).
+
+| No. | Date | Engine | Kind / class | Anchor | Summary (EN) |
+| --- | --- | --- | --- | --- | --- |
+| [001](entries/001.md) | 2026-10-31 | 0.1.54 (app 0.2.8) | mixed / baseline + harness | yes | Starting point at 131K: prefill 692.3 tok/s @ 7,063 t, decode 47.8 tok/s; the early SSE benchmark wrongly reported 103.3 / 128.6 tok/s. |
+| [002](entries/002.md) | 2026-10-31 | 0.1.54 | neutral / config + engine | yes | 262K context enabled: prefill 617.1 tok/s @ 7,063 t, decode dropped to ~44.2 tok/s (44.4–46.0 in other runs); expert cache shrank (2,232 → 1,887 slots in the compared runs); cause not isolated. Corrected by 008. |
+| [003](entries/003.md) | 2026-10-31 | 0.1.54 | mixed / tuning + config + operator | yes | `STRATA_ROUTE_PRIOR=1.5` raised decode 44.2 → 61.0 tok/s (code 63.1), hit 61.6% → 91.6%, PCIe misses 6.3% → 1.0%; `--spec-min-p` and the reserve attribution gave no real gain. |
+| [004](entries/004.md) | 2026-10-31 | 0.1.54 | mixed / tuning + harness | yes | Fixed `--prefill 7168`: long-prompt prefill +6.8% (34.8k) and +4.3% (138.9k); decode movement under traffic not attributed. One table cell corrected by 008. |
+| [005](entries/005.md) | 2026-10-31 | 0.1.54 | neutral / harness + operator + methodology | yes | Methodology corrections: engine-log timing instead of SSE, nonce prompts, restart/port/`n_ctx` checks, the vision block, and `under-traffic` decode treated as noise. |
+| [006](entries/006.md) | 2026-10-31 | pre-boot (GA106) | mixed / hardware + unlock | no | Preflight passed; transaction #1 completed but the state did not survive later boots; SS0 bit-30 gate variance; RUN10 completed with `SS0=0x88888888` / `SS1=0x8` after FLR (volatile). |
+| [007](entries/007.md) | 2026-10-31 | 0.1.54 (RUN10) | mixed / hardware + harness | no | Unlocked GEMM 48.66 / 48.64 / 48.77 TF/s FP16-acc (25.0–25.4 TF/GHz, power-capped); Strata prefill +6.8–8.9% vs the locked baseline; decode within noise; memory OC overlapped the large sizes. |
+| [008](entries/008.md) | 2026-12-02 | n/a (correction) | correction / harness + operator | no | Correction to 002 and 004: the 262K expert-cache slot attribution and one 4,392-token prefill cell; no measured number changed. |
+
+**Headline:** `STRATA_ROUTE_PRIOR=1.5` lifted decode **44.2 → 61.0 tok/s** (+38%) on the locked
+card, with expert hit **61.6% → 91.6%** and PCIe misses **6.3% → 1.0%**. See
+[`../README.md`](../README.md#headline-results).
+
+**Corrections:** [008](entries/008.md) corrects [002](entries/002.md) and [004](entries/004.md)
+without changing any measured number. Entries are never renumbered.
+
+
+
+===== journal/entries/001.md =====
+
+## No. 001 · 2026-10-31 · engine 0.1.54 (app 0.2.8) · Starting point: 131K, IQ3_XXS on an RTX 3060 12 GB
+
+**Conditions:** ASUS GeForce RTX 3060 12 GB (GA106, `10de:2504`, subsys `1043:881d`, vBIOS
+`94.06.2f.00.cb`, 170 W limit, driver 616.92), ASUS PRIME X570-P BIOS 3801, Ryzen 7 5700G
+(8c/16t, iGPU for the display), 2×32 GB Patriot 3200 C16 (actually running at 3000 MT/s, DOCP
+off), Windows 10 Pro 19045, Secure Boot off, model on a local SSD. PCIe host→device 13.4 GB/s
+(engine probe). Under load: ~1935 MHz, 133–135 W, 57 °C, 99% util — no throttling.
+
+**Config (start):** Strata 0.1.54 / app 0.2.8, CUDA 13 (bundled), Qwen3.8-Flash-Next GSQ-RCO
+IQ3_XXS (42.9 GB of experts, MTP draft 820 MiB), `--max-context 131072 --kv q4_0 --kv-resident 32768 --vision`,
+`--expert-cache auto`, `--prefill auto`, `--spec 4`, `--pcie-frac 0.35`, `--spec-min-p 0.70`,
+`--vram-reserve-mib 1200`. Configs: [`configs/strata-agent.json`](../../configs/strata-agent.json)
+(base), [`configs/strata-fast.json`](../../configs/strata-fast.json) (final fast config).
+
+### What worked
+- The model runs stably on 12 GB of VRAM with MoE offload: expert cache ~2204–2232 slots
+  (~3.62–3.67 GiB) at 131K, KV streaming 32,768 of 131,072 cells in VRAM (K/V ~0.84 GiB in pinned
+  RAM), arena pinned/locked, MTP loaded.
+- Baseline numbers (class `engine`, from the engine log): prefill **692.3 tok/s** on 7,063 tokens,
+  decode **47.8 tok/s** on 256 tokens (69 prompt, 0 reused). Earlier the same day a single long
+  request gave 49.6 tok/s — the spread is already visible.
+
+### What failed  (class: harness)
+- The first benchmark measured decode by the time to the first SSE chunk: the server emits text in
+  waves, which produced **103.3 and 128.6 tok/s** instead of 47.8 and 45.5 from the engine log.
+  - **How to recognize it:** the numbers are "too good" and do not match the
+    `... generated in ... (X tok/s)` line.
+  - **What to do instead:** take decode/prefill from the engine log line
+    (`prompt ... = 0 reused + ... read ... , ... generated ...`), not from the HTTP stream. The
+    wrong files are kept in [`results/methodology-failures/`](../../results/methodology-failures/).
+
+### Numbers (class engine)
+| arm | prompt t | reused | prefill tok/s | decode tok/s | note |
+| --- | ---: | ---: | ---: | ---: | --- |
+| short decode | 69 | 0 | 69.2 | 47.8 | 256 gen, drafts 108/145 |
+| 7k prefill probe | 7 063 | 0 | 692.3 | 47.8 | 64 gen, drafts 38/45 |
+
+### Conclusion
+The 12 GB card holds IQ3_XXS at 131K, but it runs into the expert cache and VRAM (warnings about
+<1 GiB free, a recommendation to raise the reserve or lower the context). Decode spread is ~2 tok/s
+on one config — that is the noise floor. The only source of truth for speed is the engine log.
+
+Links: `results/engine-log-excerpts.txt`, `results/methodology-failures/`, `configs/strata-agent.json`.
+
+
+
+===== journal/entries/002.md =====
+
+## No. 002 · 2026-10-31 · engine 0.1.54 · Moving to 262K: decode drops, cause not isolated
+
+**Conditions:** same machine/card as No. 001. Agent traffic on the server during part of the
+measurements (tagged `under-traffic` for decode comparisons).
+
+**Config:** move from 131,072 to **262,144** context, `--kv q4_0 --kv-resident 32768`, added
+`--conversation-cache-mib 6144 --conversation-cache-min-tokens 2048 --conversation-cache-park-gain 256`,
+reserve raised to 1536 MiB for stability; `--pcie-frac 0.35`, `--spec-min-p 0.70`.
+
+### What worked
+- 262K context works: KV streaming 32,768 of 262,144 cells in VRAM, K/V ~1.69 GiB in pinned RAM;
+  the conversation cache parks long sessions (e.g. 38,009 tokens in 344 ms).
+- Prefill on 7,063 tokens: **617.1 tok/s** (0 reused). The engine chose a smaller chunk (auto 6,144)
+  and fewer expert-cache slots.
+
+### What failed  (class: config/engine — cause not proven)
+- Decode fell on the 131K → 262K move: **47.8 → 44.2 tok/s** (7k probe, 0 reused) at comparable
+  settings; other 262K runs gave 44.4–46.0 tok/s. An isolated "context only" test was not run.
+  - **How to recognize it:** the log line `generated ... (44.x tok/s)` on the same 7k/256 template
+    after changing `--max-context`.
+  - **What to do instead:** fix every other parameter and do ≥4 repeats on an idle server; test the
+    effect of expert-cache size separately.
+- The number of expert-cache slots fell (1,887 slots / 3.10 GiB at 262K versus 2,232 at 131K at the
+  same reserve 1200 in separate runs) — slots cannot be compared across contexts directly.
+  - **How to recognize it:** the line `expert cache N slots` changes together with context/reserve.
+  - **What to do instead:** treat slot count as a function of context + reserve, not as a constant
+    of the card.
+
+### Numbers (class engine)
+| arm | prompt t | reused | prefill tok/s | decode tok/s | note |
+| --- | ---: | ---: | ---: | ---: | --- |
+| 7k, 262K ctx | 7 063 | 0 | 617.1 | 46.0 | reserve 1536, pcie-frac 0.35 |
+| 7k, 262K ctx | 7 063 | 0 | 608.0 | 44.1 | auto pcie probe |
+| short | 69 | 0 | 66.3 | 45.5 | — |
+
+### Conclusion
+262K is reachable at the cost of a smaller expert cache and ~3–4 tok/s of decode relative to 131K in
+these measurements; the drop is consistent in direction but not explained by one cause. Prefill at
+7k stays ~608–617 tok/s.
+
+Links: `results/engine-log-excerpts.txt`, `results/raw/bench-3060-262k-*.json`.
+
+Correction: the expert-cache reserve attribution above is corrected by [No. 008](008.md); no other
+number in this entry changes.
+
+
+
+===== journal/entries/003.md =====
+
+## No. 003 · 2026-10-31 · engine 0.1.54 · Tuning: `STRATA_ROUTE_PRIOR=1.5` gives +38% decode
+
+**Conditions:** same machine/card. Part of the runs are `under-traffic` (an agent session on the
+same server).
+
+**Config:** 262,144, kv q4_0, kv-resident 32768, cache auto, prefill auto, spec 4, vision on,
+conversation cache 6 GiB. Swept: `--spec-min-p`, auto/manual `pcie-frac`, `--vram-reserve-mib`,
+`STRATA_ROUTE_PRIOR`.
+
+### What worked
+- **The key win — `STRATA_ROUTE_PRIOR=1.5` (env):** decode **44.2 → 61.0 tok/s** on the 7k probe
+  (up to 63.1 on code tasks), prefill ~619 tok/s — almost unchanged. Expert-cache hit rate
+  **61.6% → 91.6%**, PCIe misses **6.3% → 1.0%** (from the log lines). This is the only setting
+  with an effect far beyond the noise.
+- `--vram-reserve-mib 1408` with the prior on — a safer VRAM margin at ~58.6 tok/s decode (below
+  61.0, but above the 44 baseline).
+
+### What failed
+- (class: config) `--spec-min-p 0.5` roughly doubled the number of proposed drafts (106 → 221 per
+  256 tokens), but decode did not change — the limit was the expert cache, not the verification
+  window.
+  - **How to recognize it:** `drafts accepted X of Y` grows in the log, while
+    `generated ... tok/s` stays put.
+  - **What to do instead:** look at the hit-rate/PCIe-miss line; lowering min-p only makes sense
+    when verification is the bottleneck.
+- (class: operator/interpretation) The ~7% decode loss was initially blamed on the VRAM reserve;
+  the data did not confirm it: with the prior off, reserves 1536 and 1200 gave 44.4 and 44.2 tok/s.
+  The reserve only became visible after the prior was enabled.
+  - **How to recognize it:** the difference appears/disappears when another variable (the prior)
+    changes.
+  - **What to do instead:** change one variable at a time and re-check against the old baseline set.
+- (class: config) `--vision` cannot be "disabled" by removing it from args if the config has a
+  separate `vision` block — the flag is added back. Vision stayed on in every measurement.
+  - **How to recognize it:** `--vision` is still present in `engine started`.
+  - **What to do instead:** check the final command line in the log after every restart.
+
+### Numbers (class engine, selected)
+| config (262K) | prefill tok/s | decode tok/s | hit / PCIe miss | note |
+| --- | ---: | ---: | ---: | --- |
+| base (pcie-frac 0.35, min-p 0.70) | 617 | 44.2 | — | — |
+| + `--spec-min-p 0.5` | 618 | 44.0 | — | more drafts, no speed |
+| **+ `STRATA_ROUTE_PRIOR=1.5`** | **619** | **61.0** (code: 63.1) | **91.6% / 1.0%** | selected fast config |
+| fast, `--vram-reserve-mib 1408` | 611 | 58.6 | — | safer on VRAM |
+
+Sweep (fast config, 256 out, 2 repeats, nonce, min–max): 1.2k→62.2 (59.9–64.6); 4.4k→69.7
+(65.9–73.5); 34.8k→56.1 (55.5–56.7); 138.9k→60.9 (59.8–62.0) tok/s decode; prefill 233.8 / 539.1 /
+640.9 / 641.0 tok/s.
+
+### Conclusion
+The bottleneck was expert routing/hit rate, not speculation. `STRATA_ROUTE_PRIOR=1.5` is the main
+lever (+38% decode), but Strata documents a risk of repetition and degradation on long agentic
+tasks (quality was not evaluated here).
+
+Links: `configs/strata-fast.json`, `results/raw/bench-3060-262k-prior15.json`,
+`results/raw/bench-3060-262k-spec05.json`, `results/engine-log-excerpts.txt`.
+
+
+
+===== journal/entries/004.md =====
+
+## No. 004 · 2026-10-31 · engine 0.1.54 · Prefill: a fixed 7168 chunk gives +4–7%
+
+**Conditions:** same machine/card. Prefill measurements are stable (within ~1% between runs);
+decode is `under-traffic` and noisy.
+
+**Config:** fast (route prior 1.5, 262K, kv q4_0, spec 4, min-p 0.5) plus replacing
+`--prefill auto` (the engine picked 6,400 tokens) with `--prefill 7168`.
+
+### What worked
+- On long prompts prefill grew: 34,759 t — **640.9 → 684.7 tok/s (+6.8%)**, 138,853 t —
+  **641.0 → 668.7 tok/s (+4.3%)** (sweep medians, 2 repeats per size).
+- Short prompts moved within noise: 1,152 t 233.8→228.6 (−2%), 4,392 t 539.1→534.4 (−1%).
+
+### What failed  (class: harness/noise)
+- Decode by size moved in different directions (32K better, 131K worse) with agent traffic present;
+  this cannot be attributed to `--prefill 7168`.
+  - **How to recognize it:** one direction at one size and the opposite at another, under
+    `under-traffic`.
+  - **What to do instead:** 4 repeats per size, idle server, no agent traffic.
+
+### Numbers (class engine, sweep, 2 repeats/size, nonce, 0 reused)
+| prompt t | prefill auto | prefill 7168 | Δ prefill | decode auto (med, range) | decode 7168 (med, range) |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 152 | 233.8 | 228.6 | −2.2% | 62.2 (59.9–64.6) | 62.0 (61.1–62.9) |
+| 4 392 | 534.4 | 534.4 | ~0% | 69.7 (65.9–73.5) | 59.2 (53.7–64.7) |
+| 34 759 | 640.9 | **684.7** | **+6.8%** | 56.1 (55.5–56.7) | 62.7 (58.1–67.3) |
+| 138 853 | 641.0 | **668.7** | **+4.3%** | 60.9 (59.8–62.0) | 57.8 (57.4–58.2) |
+
+### Conclusion
+A fixed chunk helps long prefill on this machine; no decode effect is claimed. The final fast
+configuration is `configs/strata-fast.json` (prefill 7168, prior 1.5).
+
+Links: `results/raw/bench-3060-262k-prefill7168.json`, `configs/strata-fast.json`,
+`scripts/bench_sweep.py`.
+
+Correction: the `prefill auto` cell at 4,392 prompt tokens is corrected by [No. 008](008.md); no
+other number in this entry changes.
+
+
+
+===== journal/entries/005.md =====
+
+## No. 005 · 2026-10-31 · engine 0.1.54 · Methodology: what was measured wrong and why
+
+**Conditions:** same machine/sessions as No. 001–004. This entry aggregates measurement and
+operational errors found during tuning.
+
+**Config:** various (131K/262K); see the related entries and raw files.
+
+### What worked
+- Moved to the source of truth: decode/prefill are read from the engine log line
+  (`scripts/bench_3060.py`, `scripts/engine_log_table.py`), requests carry a unique nonce
+  (`0 reused`), warm-up is discarded.
+- The GPU was sampled with `nvidia-smi` during runs; GEMM ran in a separate harness (MSVC + CUDA
+  12.6 nvcc, sm_86, cuBLAS 12.8) with the Strata server stopped.
+
+### What failed
+- (class: harness) Decode was measured by the first SSE chunk → **103.3 / 128.6 tok/s** instead of
+  **47.8 / 45.5** from the log (the server sends text in waves).
+  - **How to recognize it:** a mismatch with `generated in ... (X tok/s)` in the engine log.
+  - **What to do instead:** parse the engine log; the wrong measurements are kept in
+    `results/methodology-failures/`.
+- (class: operator) The restart script printed READY while the old server still held the port (the
+  child process lost the race) — several restarts overlapped, and some measurements may have run on
+  the old config.
+  - **How to recognize it:** the PID on 8090 / the newest `engine started` line / `n_ctx` in
+    `/v1/models` do not match what was expected.
+  - **What to do instead:** after a restart, check `engine started`, the port PID, and `n_ctx`.
+- (class: harness) PowerShell 5.1 failed to parse the script because of a non-ASCII path (Cyrillic
+  in the folder name).
+  - **How to recognize it:** a parse error when launching from a path with non-ASCII characters.
+  - **What to do instead:** ASCII-only restart scripts, `$PSScriptRoot`.
+- (class: config/operator) Removing `--vision` from args did not disable vision: a separate
+  `vision` block in the config added the flag back.
+  - **How to recognize it:** `--vision` is still in the `engine started` line.
+  - **What to do instead:** check the final command in the log.
+- (class: harness) Comparing decode with agent traffic on the same server: two repeats of the same
+  34,759-token prompt gave 57.6 and 53.1 tok/s in one run.
+  - **How to recognize it:** a large spread between repeats while third-party requests are active.
+  - **What to do instead:** prefill can be compared cautiously (±1%); decode only on an idle
+    server, ≥4 repeats; tag as `under-traffic`.
+
+### Numbers
+| case | wrong (client/error) | right (engine) |
+| --- | ---: | ---: |
+| decode, early measurement | 103.3 tok/s | 47.8 tok/s |
+| decode, early measurement | 128.6 tok/s | 45.5 tok/s |
+
+### Conclusion
+The main sources of false conclusions are stream-based decode timing, the port race on restart, and
+noise/traffic. A difference <3 tok/s on this machine without repeats cannot be a conclusion. Raw
+wrong measurements are kept on purpose.
+
+Links: `results/methodology-failures/`, `scripts/bench_3060.py`, `scripts/bench_sweep.py`,
+`scripts/engine_log_table.py`.
+
+
+
+===== journal/entries/006.md =====
+
+## No. 006 · 2026-10-31 · UEFI in-RAM unlock (GA106) · Preflight, transactions, gate refusals
+
+**Conditions:** RTX 3060 12 GB ASUS (`10de:2504`, `1043:881d`), ASUS PRIME X570-P, Windows 10. The
+operation is pre-boot, in RAM: nothing was written to the card's flash. Transaction logs are
+anonymized from the upstream tool; gate decisions are described in words.
+
+**Config:** outside Strata (a low-level card operation). The goal was to remove the half-rate
+tensor path (based on the upstream GA106 card's experience).
+
+### What worked
+- Read-only preflight on the new flash: 4 consistent cold reports, the 4th with all gates confirmed
+  (`complete=1`, `result=pass`).
+- **Transaction #1 (15:31):** Bus Master enabled and released, driver released, firmware stage
+  loaded, selectors written, PCIe FLR — `FINAL status=0 stage=transaction attempted=1
+  driver_release=1 clean=1`.
+- **Transaction #2 / RUN10 (cold boot 16:44):** the card passed the gate (`ss0=1`), selectors were
+  written to the unlocked values (`SS0=0x88888888`, `SS1=0x8`), FLR succeeded, GSP halted, WPR2
+  raised, BME released — `FINAL status=0 stage=transaction attempted=1 driver_release=1 clean=1`.
+  The values survived in the registers after FLR; this boot produced the Windows session at 16:59+
+  in which the measurements of No. 007 were made.
+
+### What failed
+- (class: hardware/gate) 5 subsequent boots after transaction #1 were stopped on purpose
+  (`attempted=0`, `clean=1`). 4 — the card was warm, selector registers were zero (expected
+  protection behavior). The 5th — after a full power-cycle, `SS0=0x13414010` instead of the profile
+  `0x53414010` (one bit different, bit 30; everything else identical: PLM/GFW/WPR2/SS1/FB/BAR0).
+  - **How to recognize it:** `cold gates: ... ss0=0`,
+    `FINAL status=0x8000000000000006 stage=cold-state attempted=0`, `clean=1`.
+  - **What to do instead:** do not write to the card when the gate does not match. For this GA106
+    the upstream profile excludes SS0 bit 30 from the gate; the same gate-level decision was made
+    here (both values accepted as a valid cold state) — after which RUN10 passed. Upstream code
+    (GPLv2) was not copied into this repository.
+- (class: operator/interpretation) The Windows run "run A", made after transaction #1, **did not
+  carry** the unlock: between the transaction and that Windows boot there were 4 more UEFI boots,
+  all refused, and each one reinitialized the card. It cannot be compared as "after unlock".
+  - **How to recognize it:** the boot chain contains refusals between the transaction and the
+    target session.
+  - **What to do instead:** only the Windows session that directly follows a successful transaction
+    with no refused boots in between is valid; keep a clean control (run B: power-cycle, refusal,
+    nothing written).
+
+### Numbers
+| event | result | note |
+| --- | --- | --- |
+| Preflight #4 | `complete=1, result=pass` | all gates confirmed |
+| Transaction #1 (15:31) | `status=0, attempted=1, clean=1` | state did not survive later boots/power-cycle |
+| Refused run09 | `status=0x8000...06, attempted=0, ss0=0` | `SS0=0x13414010` (bit 30) |
+| Transaction #2 RUN10 (16:44) | `status=0, attempted=1, clean=1` | `SS0=0x88888888, SS1=0x8` after FLR |
+
+### Conclusion
+The unlock is possible but **volatile**: the state does not survive a full power-off and is lost on
+reinitialization (warm reboots / refused boots). The SS0 gate on this card required accounting for
+bit-30 variance. The only clean valid session for measurements is the one after RUN10.
+
+Links: `evidence/asus3060/asus3060-preflight-04-confirmed.txt`,
+`evidence/asus3060/asus3060-transaction-01.txt`,
+`evidence/asus3060/asus3060-refused-run09.txt`,
+`evidence/asus3060/asus3060-transaction-02.txt`.
+
+
+
+===== journal/entries/007.md =====
+
+## No. 007 · 2026-10-31 · engine 0.1.54 (RUN10, unlocked) · Full GEMM speed and +7–9% prefill in Strata
+
+**Conditions:** same RTX 3060 12 GB, Windows session after the successful RUN10 transaction
+(No. 006). Driver 616.92, 170 W limit. GEMM was measured with the Strata server stopped; Strata
+sweeps ran with agent traffic (`under-traffic` for decode). During the sweep the memory clock moved
+from 7301 to 7464 MHz (the owner's small OC, ~17:22), SM 1957–2002 MHz.
+
+**Config:** Strata fast (`configs/strata-fast.json`, prior 1.5, prefill 7168, 262K). GEMM harness:
+MSVC (VS 2022), CUDA 12.6 nvcc, `-arch=sm_86`, cuBLAS 12.8, 4096×4096, 15 s, 3 runs, NVML sampling
+200 ms.
+
+### What worked
+- **GEMM in the unlocked state (full GA106 tensor speed):** FP16 tensor FP32-acc **48.66 / 48.64 /
+  48.77 TF/s** (131 W, SM 1942–1950 MHz); BF16 tensor 50.57 / 50.44 / 50.50 (147 W); FP16×FP16
+  control 47.93 / 47.81 / 47.82 (122 W); FP32 8.31 / 8.31 / 8.29 (138 W). **25.0–25.4 TF/GHz** —
+  the ceiling, with the 170 W limit binding (reason bit `0x4`). For reference: the upstream GA106
+  card showed 25.79→47.42 TF/s (locked→unlocked), controls flat.
+- **Prefill in Strata grew against the locked baseline (step 8):** 1.152k 228.6→244.2 (+6.8%),
+  4.392k 534.4→582.2 (+8.9%), 34.758k 684.7→744.5 (+8.7%), 138.852k 668.7→719.8 (+7.6%). Sweep:
+  2 repeats baseline, 4 repeats unlocked, `0 reused`.
+- A single spot-check at 7,063 t (prefill 7168, OC): **618.6 → 756.5 tok/s** — combines unlock +
+  fixed chunk + memory OC, not a clean A/B.
+- Under decode load the power limit binds: 45 min (1,318 samples) — median **167 W of 170 W**,
+  73 °C, SM 1957 MHz, memory 7464 MHz, reason bit `0x4` in 871/1,318 samples.
+
+### What failed
+- (class: harness/noise) Decode in the sweep moved by +1.2…+7 tok/s (62.0→67.9 / 59.2→66.2 /
+  62.7→63.9 / 57.8→61.0), but the runs were `under-traffic`; inside run B repeats of one size
+  differed by 7.7 tok/s. The decode conclusion is **noise**, not an effect.
+  - **How to recognize it:** the spread of repeats is comparable to the median shift; third-party
+    traffic is present.
+  - **What to do instead:** 4 repeats/size on an idle server.
+- (class: hardware/method) The two largest sweep sizes partially overlapped the memory clock
+  switching to 7464 MHz — their gain contains the memory OC contribution, not only the unlock.
+  - **How to recognize it:** a clock change in `nvidia-smi`/the power log in the middle of a series.
+  - **What to do instead:** fix clocks for the whole sweep; separate the factors.
+- (class: hardware) **Locked-state GEMM on this card was not measured** — there is no "before" of
+  its own (only unlocked and the upstream reference).
+  - **How to recognize it:** there is no locked run for this card in `results/raw/gemm/`.
+  - **What to do instead:** at the next full power-off — locked GEMM first, then (optionally)
+    unlock and repeat.
+- A decode observation of 80–90 tok/s under Linux (unlocked) — logs were not collected and it is
+  not part of the tables.
+
+### Numbers (class engine for Strata prefill; GEMM is a separate harness)
+| prompt t | prefill locked | prefill unlocked (RUN10) | Δ |
+| ---: | ---: | ---: | ---: |
+| 1 152 | 228.6 | 244.2 | +6.8% |
+| 4 392 | 534.4 | 582.2 | +8.9% |
+| 34 758 | 684.7 | 744.5 | +8.7%* |
+| 138 852 | 668.7 | 719.8 | +7.6%* |
+
+\* partially overlapped with the memory OC (7464 MHz).
+
+| GEMM (unlocked, TF/s, run1/2/3) | avg power | SM MHz (med) |
+| --- | ---: | ---: |
+| FP16×FP32-acc: 48.66 / 48.64 / 48.77 | 131 W | 1942–1950 |
+| BF16×FP32-acc: 50.57 / 50.44 / 50.50 | 147 W | 1980–1995 |
+| FP16×FP16: 47.93 / 47.81 / 47.82 | 122 W | 1792–1800 |
+| FP32: 8.31 / 8.31 / 8.29 | 138 W | 1815–1822 |
+
+### Conclusion
+At the hardware level, after RUN10 the card shows the full GA106 tensor ceiling (≈48.7 TF/s
+FP16-acc, power-capped). In Strata this showed up as a stable prefill gain (+7–9% over baseline),
+while decode stayed within noise and is bound by the CPU/RAM expert pool and the 170 W limit, not
+by tensor performance. The unlock state is volatile (it does not survive power-off). The quality of
+`STRATA_ROUTE_PRIOR=1.5` was not evaluated.
+
+Links: `results/raw/gemm/`, `results/raw/bench-3060-262k-post-run10-unlocked.json`,
+`results/raw/bench-3060-262k-post-run10-oc.json`, `results/raw/gpu-power-run10-sweep.csv`,
+`results/raw/gpu-power-after-oc.csv`, `assets/strata-monitor.png`.
+
+
+
+===== journal/entries/008.md =====
+
+## No. 008 · 2026-12-02 · correction · Two transcription errors in No. 002 and No. 004
+
+**Conditions:** no new measurement. Re-read of the raw engine log excerpt and of the entries' own
+tables during the English normalization of this log.
+
+**Config:** n/a.
+
+### What was corrected
+1. **No. 002, expert-cache slots.** The entry says "1,887 slots / 3.10 GiB at 262K versus 2,232 at
+   131K at the same reserve 1200 in separate runs". The engine log shows the reserves were not the
+   same:
+   - 2,232 slots / 3.67 GiB at 131,072 context with `--vram-reserve-mib 1200`;
+   - 2,089 slots / 3.43 GiB at 262,144 context with `--vram-reserve-mib 1200`;
+   - 1,887 slots / 3.10 GiB at 262,144 context with `--vram-reserve-mib 1536`.
+   The direction of the finding (fewer slots at 262K) stands. The "same reserve 1200" attribution
+   does not: the 1,887-slot run used a 1536 MiB reserve, and at 1200 MiB the 262K cache held 2,089
+   slots.
+2. **No. 004, prefill table.** The table lists `prefill auto` at 4,392 prompt tokens as 534.4 tok/s,
+   identical to the 7168 arm. The same entry's text and No. 003's sweep record **539.1 tok/s** for
+   auto; the 7168 arm is **534.4**. The delta is **−0.9%** (539.1→534.4), i.e. within the ~1%
+   run-to-run spread stated in the entry, not an exact 0%.
+
+### Numbers
+| item | as written | value in raw data / other entry | source |
+| --- | ---: | ---: | --- |
+| 262K slots, reserve 1200 | 1,887 (attributed to 1200) | 2,089 slots / 3.43 GiB | `results/engine-log-excerpts.txt` |
+| 262K slots, reserve 1536 | — | 1,887 slots / 3.10 GiB | `results/engine-log-excerpts.txt` |
+| 131K slots, reserve 1200 | 2,232 | 2,232 slots / 3.67 GiB | `results/engine-log-excerpts.txt` |
+| 4,392 auto prefill | 534.4 tok/s | 539.1 tok/s | No. 003 sweep, No. 004 text |
+
+No measured number is changed. Both corrected values were already present in the repository's raw
+data or in another entry; this entry only fixes the attribution. Append-only: No. 002 and No. 004
+remain in place.
+
+### Conclusion
+The slot count is a function of context **and** reserve, as No. 002's own recommendation says; the
+table cell in No. 004 duplicated the 7168 value. Neither correction changes the conclusions of
+No. 002 or No. 004.
+
+Links: `results/engine-log-excerpts.txt`, `journal/entries/002.md`, `journal/entries/003.md`,
+`journal/entries/004.md`.

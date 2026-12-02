@@ -1,18 +1,28 @@
-# Flight log / Бортовой журнал
+# Flight log
 
-Index of dated entries. Language policy: root README is EN-first with a RU summary; entries are
-written in the operator's language with an EN one-liner here. Append-only — corrections are new
-entries, see [`../RULES.md`](../RULES.md).
+Index of dated entries. **Language policy:** English-only (US); entries, rules, template, and this
+index are English; quoted engine output is verbatim; raw logs may contain original-language
+fragments preserved as evidence. **Append-only** — corrections are new `correction` entries, see
+[`../RULES.md`](../RULES.md). Anchor line: see [`../README.md`](../README.md#anchor-configuration).
 
-Machine feed: [`feed.jsonl`](feed.jsonl). Raw runs: [`../results/`](../results/), evidence:
-[`../evidence/`](../evidence/).
+**Machine feed:** [`feed.jsonl`](feed.jsonl) (schema in `RULES.md` #7). **Compact index:**
+[`INDEX.md`](INDEX.md). **Raw runs:** [`../results/`](../results/). **Evidence:**
+[`../evidence/`](../evidence/). **Terminology:** [`../GLOSSARY.md`](../GLOSSARY.md).
 
-| № | Date | Engine | Class | EN one-liner | RU |
+| No. | Date | Engine | Kind / class | Anchor | Summary (EN) |
 | --- | --- | --- | --- | --- | --- |
-| [001](entries/001.md) | 2026-10-31 | 0.1.54 (app 0.2.8) | baseline + harness failure | starting point at 131K: 692 tok/s prefill, 47.8 tok/s decode; first SSE-based benchmark was wrong (103–129 vs 45–48 engine) | старт 131K: 692/47.8; первый бенч по стриму завысил decode вдвое |
-| [002](entries/002.md) | 2026-10-31 | 0.1.54 | config/engine (unexplained) | 262K context works but decode drops 47.8 → 44.2 and expert cache shrinks; cause not isolated | переход на 262K: decode −3–4 tok/s, кэш меньше; причина не изолирована |
-| [003](entries/003.md) | 2026-10-31 | 0.1.54 | tuning/success + config/operator | `STRATA_ROUTE_PRIOR=1.5` lifts decode 44.2 → 61.0 (hit 61.6%→91.6%); spec-min-p and reserve changes were noise or misattributed | прорыв: prior 1.5 дал 61 tok/s и 91.6% hit; остальное — шум/ошибки атрибуции |
-| [004](entries/004.md) | 2026-10-31 | 0.1.54 | tuning/success + harness | fixed `--prefill 7168` improves long-prompt prefill by +4–7%; decode effect not claimed under traffic | фиксированный chunk: +6.8%/+4.3% prefill на длинных промптах |
-| [005](entries/005.md) | 2026-10-31 | 0.1.54 | harness/operator/methodology | log-based timing, nonce prompts, port-race/vision/PS5.1 pitfalls, and why under-traffic decode is not comparable | методология: лог — истина, гонки портов, vision-флаг, шум и трафик |
-| [006](entries/006.md) | 2026-10-31 | pre-boot (GA106) | hardware/success + failure | preflight, two in-RAM unlock transactions, SS0 bit-30 gate variance, refusals; RUN10 yields a valid unlocked session (volatile) | preflight и 2 транзакции: RUN10 успешен, состояние волатильно, отказы по гейту объяснены |
-| [007](entries/007.md) | 2026-10-31 | 0.1.54 (RUN10) | hardware/success + harness | unlocked GEMM at full GA106 rate (~48.7 TF/s FP16-acc); Strata prefill +7–9% vs baseline, decode within noise; mem OC and power cap noted | GEMM 48.7 TF/s; prefill Strata +7–9%, decode — шум; лимит 170 Вт и OC учтены |
+| [001](entries/001.md) | 2026-10-31 | 0.1.54 (app 0.2.8) | mixed / baseline + harness | yes | Starting point at 131K: prefill 692.3 tok/s @ 7,063 t, decode 47.8 tok/s; the early SSE benchmark wrongly reported 103.3 / 128.6 tok/s. |
+| [002](entries/002.md) | 2026-10-31 | 0.1.54 | neutral / config + engine | yes | 262K context enabled: prefill 617.1 tok/s @ 7,063 t, decode dropped to ~44.2 tok/s (44.4–46.0 in other runs); expert cache shrank (2,232 → 1,887 slots in the compared runs); cause not isolated. Corrected by 008. |
+| [003](entries/003.md) | 2026-10-31 | 0.1.54 | mixed / tuning + config + operator | yes | `STRATA_ROUTE_PRIOR=1.5` raised decode 44.2 → 61.0 tok/s (code 63.1), hit 61.6% → 91.6%, PCIe misses 6.3% → 1.0%; `--spec-min-p` and the reserve attribution gave no real gain. |
+| [004](entries/004.md) | 2026-10-31 | 0.1.54 | mixed / tuning + harness | yes | Fixed `--prefill 7168`: long-prompt prefill +6.8% (34.8k) and +4.3% (138.9k); decode movement under traffic not attributed. One table cell corrected by 008. |
+| [005](entries/005.md) | 2026-10-31 | 0.1.54 | neutral / harness + operator + methodology | yes | Methodology corrections: engine-log timing instead of SSE, nonce prompts, restart/port/`n_ctx` checks, the vision block, and `under-traffic` decode treated as noise. |
+| [006](entries/006.md) | 2026-10-31 | pre-boot (GA106) | mixed / hardware + unlock | no | Preflight passed; transaction #1 completed but the state did not survive later boots; SS0 bit-30 gate variance; RUN10 completed with `SS0=0x88888888` / `SS1=0x8` after FLR (volatile). |
+| [007](entries/007.md) | 2026-10-31 | 0.1.54 (RUN10) | mixed / hardware + harness | no | Unlocked GEMM 48.66 / 48.64 / 48.77 TF/s FP16-acc (25.0–25.4 TF/GHz, power-capped); Strata prefill +6.8–8.9% vs the locked baseline; decode within noise; memory OC overlapped the large sizes. |
+| [008](entries/008.md) | 2026-12-02 | n/a (correction) | correction / harness + operator | no | Correction to 002 and 004: the 262K expert-cache slot attribution and one 4,392-token prefill cell; no measured number changed. |
+
+**Headline:** `STRATA_ROUTE_PRIOR=1.5` lifted decode **44.2 → 61.0 tok/s** (+38%) on the locked
+card, with expert hit **61.6% → 91.6%** and PCIe misses **6.3% → 1.0%**. See
+[`../README.md`](../README.md#headline-results).
+
+**Corrections:** [008](entries/008.md) corrects [002](entries/002.md) and [004](entries/004.md)
+without changing any measured number. Entries are never renumbered.

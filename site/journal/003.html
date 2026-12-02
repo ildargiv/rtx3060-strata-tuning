@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>No. 003 · 2026-10-31 · engine 0.1.54 · Tuning: `STRATA_ROUTE_PRIOR=1.5` gives +38% decode</title>
+<meta name="description" content="No. 003 · 2026-10-31 · engine 0.1.54 · Tuning: STRATAROUTEPRIOR=1.5 gives +38% decode Conditions: same machine/card. Part of the runs are under-traffic an …">
+<meta name="keywords" content="RTX 3060 12GB LLM inference, ASUS RTX 3060 12GB, Ampere GA106, sm_86, Qwen3.8-Flash-Next IQ3_XXS, 42.9GB MoE model on 12GB VRAM, Mixture-of-Experts, expert cache, Strata engine, Strata 0.1.54, STRATA_ROUTE_PRIOR, prefill 7168, kv q4_0, kv-resident 32768, 262144 context, speculative decoding, MTP drafter, GA106 in-RAM UEFI unlock, GEMM TF/s FP16, Windows 10 LLM inference, PCIe Gen3 x16, Ryzen 7 5700G, 170 W power limit, append-only flight log, engine class, client class, GPU inference 12GB VRAM, consumer GPU LLM">
+<meta name="author" content="Ildar Gaisin">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+<meta name="theme-color" content="#0b3d91">
+<meta name="color-scheme" content="light dark">
+<meta name="generator" content="build_site.py">
+<link rel="canonical" href="https://ildargiv.github.io/rtx3060-strata-tuning/journal/003.html">
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="alternate" type="application/feed+json" title="Flight-log JSONL feed" href="../data/feed.jsonl">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="AI Flight Log RTX 3060">
+<meta property="og:title" content="No. 003 · 2026-10-31 · engine 0.1.54 · Tuning: `STRATA_ROUTE_PRIOR=1.5` gives +38% decode">
+<meta property="og:description" content="No. 003 · 2026-10-31 · engine 0.1.54 · Tuning: STRATAROUTEPRIOR=1.5 gives +38% decode Conditions: same machine/card. Part of the runs are under-traffic an …">
+<meta property="og:url" content="https://ildargiv.github.io/rtx3060-strata-tuning/journal/003.html">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="No. 003 · 2026-10-31 · engine 0.1.54 · Tuning: `STRATA_ROUTE_PRIOR=1.5` gives +38% decode">
+<meta name="twitter:description" content="No. 003 · 2026-10-31 · engine 0.1.54 · Tuning: STRATAROUTEPRIOR=1.5 gives +38% decode Conditions: same machine/card. Part of the runs are under-traffic an …">
+
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "No. 003 · 2026-10-31 · engine 0.1.54 · Tuning: `STRATA_ROUTE_PRIOR=1.5` gives +38% decode", "name": "No. 003 · 2026-10-31 · engine 0.1.54 · Tuning: `STRATA_ROUTE_PRIOR=1.5` gives +38% decode", "datePublished": "2026-10-31", "dateModified": "2026-10-31", "inLanguage": "en", "author": {"@id": "https://ildargiv.github.io/rtx3060-strata-tuning/#org"}, "publisher": {"@id": "https://ildargiv.github.io/rtx3060-strata-tuning/#org"}, "isPartOf": {"@id": "https://ildargiv.github.io/rtx3060-strata-tuning/#dataset"}, "license": "https://github.com/ildargiv/rtx3060-strata-tuning/blob/main/LICENSE", "url": "https://ildargiv.github.io/rtx3060-strata-tuning/journal/003.html", "isBasedOn": "https://github.com/ildargiv/rtx3060-strata-tuning/blob/main/journal/entries/003.md", "keywords": ["RTX 3060 12GB LLM inference", "ASUS RTX 3060 12GB", "Ampere GA106", "sm_86", "Qwen3.8-Flash-Next IQ3_XXS", "42.9GB MoE model on 12GB VRAM", "Mixture-of-Experts", "expert cache", "Strata engine", "Strata 0.1.54", "STRATA_ROUTE_PRIOR", "prefill 7168", "kv q4_0", "kv-resident 32768", "262144 context", "speculative decoding", "MTP drafter", "GA106 in-RAM UEFI unlock", "GEMM TF/s FP16", "Windows 10 LLM inference", "PCIe Gen3 x16", "Ryzen 7 5700G", "170 W power limit", "append-only flight log", "engine class", "client class", "GPU inference 12GB VRAM", "consumer GPU LLM"], "articleSection": "Flight log"}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://ildargiv.github.io/rtx3060-strata-tuning/"}, {"@type": "ListItem", "position": 2, "name": "Journal", "item": "https://ildargiv.github.io/rtx3060-strata-tuning/journal/index.html"}, {"@type": "ListItem", "position": 3, "name": "No. 003", "item": "https://ildargiv.github.io/rtx3060-strata-tuning/journal/003.html"}]}</script>
+</head>
+<body class="">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <a class="brand" href="../index.html">AI Flight Log RTX 3060</a>
+  <nav aria-label="Primary">
+    <a href="../index.html" >Home</a>
+    <a href="../journal/index.html" aria-current="page">Journal</a>
+    <a href="../rules.html" >Rules</a>
+    <a href="../glossary.html" >Glossary</a>
+    <a href="../faq.html" >FAQ</a>
+    <a href="https://github.com/ildargiv/rtx3060-strata-tuning">GitHub</a>
+    <a href="../data/feed.jsonl">JSONL feed</a>
+  </nav>
+</header>
+<main id="main">
+<h2 id="no-003-2026-10-31-engine-0154-tuning-strata_route_prior15-gives-38-decode">No. 003 · 2026-10-31 · engine 0.1.54 · Tuning: <code>STRATA_ROUTE_PRIOR=1.5</code> gives +38% decode</h2>
+<p><strong>Conditions:</strong> same machine/card. Part of the runs are <code>under-traffic</code> (an agent session on the
+same server).</p>
+<p><strong>Config:</strong> 262,144, kv q4_0, kv-resident 32768, cache auto, prefill auto, spec 4, vision on,
+conversation cache 6 GiB. Swept: <code>--spec-min-p</code>, auto/manual <code>pcie-frac</code>, <code>--vram-reserve-mib</code>,
+<code>STRATA_ROUTE_PRIOR</code>.</p>
+<h3 id="what-worked">What worked</h3>
+<ul>
+<li><strong>The key win — <code>STRATA_ROUTE_PRIOR=1.5</code> (env):</strong> decode <strong>44.2 → 61.0 tok/s</strong> on the 7k probe
+  (up to 63.1 on code tasks), prefill ~619 tok/s — almost unchanged. Expert-cache hit rate
+  <strong>61.6% → 91.6%</strong>, PCIe misses <strong>6.3% → 1.0%</strong> (from the log lines). This is the only setting
+  with an effect far beyond the noise.</li>
+<li><code>--vram-reserve-mib 1408</code> with the prior on — a safer VRAM margin at ~58.6 tok/s decode (below
+  61.0, but above the 44 baseline).</li>
+</ul>
+<h3 id="what-failed">What failed</h3>
+<ul>
+<li>(class: config) <code>--spec-min-p 0.5</code> roughly doubled the number of proposed drafts (106 → 221 per
+  256 tokens), but decode did not change — the limit was the expert cache, not the verification
+  window.</li>
+<li><strong>How to recognize it:</strong> <code>drafts accepted X of Y</code> grows in the log, while
+    <code>generated ... tok/s</code> stays put.</li>
+<li><strong>What to do instead:</strong> look at the hit-rate/PCIe-miss line; lowering min-p only makes sense
+    when verification is the bottleneck.</li>
+<li>(class: operator/interpretation) The ~7% decode loss was initially blamed on the VRAM reserve;
+  the data did not confirm it: with the prior off, reserves 1536 and 1200 gave 44.4 and 44.2 tok/s.
+  The reserve only became visible after the prior was enabled.</li>
+<li><strong>How to recognize it:</strong> the difference appears/disappears when another variable (the prior)
+    changes.</li>
+<li><strong>What to do instead:</strong> change one variable at a time and re-check against the old baseline set.</li>
+<li>(class: config) <code>--vision</code> cannot be "disabled" by removing it from args if the config has a
+  separate <code>vision</code> block — the flag is added back. Vision stayed on in every measurement.</li>
+<li><strong>How to recognize it:</strong> <code>--vision</code> is still present in <code>engine started</code>.</li>
+<li><strong>What to do instead:</strong> check the final command line in the log after every restart.</li>
+</ul>
+<h3 id="numbers-class-engine-selected">Numbers (class engine, selected)</h3>
+<table>
+<thead>
+<tr>
+<th>config (262K)</th>
+<th style="text-align: right;">prefill tok/s</th>
+<th style="text-align: right;">decode tok/s</th>
+<th style="text-align: right;">hit / PCIe miss</th>
+<th>note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>base (pcie-frac 0.35, min-p 0.70)</td>
+<td style="text-align: right;">617</td>
+<td style="text-align: right;">44.2</td>
+<td style="text-align: right;">—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>+ <code>--spec-min-p 0.5</code></td>
+<td style="text-align: right;">618</td>
+<td style="text-align: right;">44.0</td>
+<td style="text-align: right;">—</td>
+<td>more drafts, no speed</td>
+</tr>
+<tr>
+<td><strong>+ <code>STRATA_ROUTE_PRIOR=1.5</code></strong></td>
+<td style="text-align: right;"><strong>619</strong></td>
+<td style="text-align: right;"><strong>61.0</strong> (code: 63.1)</td>
+<td style="text-align: right;"><strong>91.6% / 1.0%</strong></td>
+<td>selected fast config</td>
+</tr>
+<tr>
+<td>fast, <code>--vram-reserve-mib 1408</code></td>
+<td style="text-align: right;">611</td>
+<td style="text-align: right;">58.6</td>
+<td style="text-align: right;">—</td>
+<td>safer on VRAM</td>
+</tr>
+</tbody>
+</table>
+<p>Sweep (fast config, 256 out, 2 repeats, nonce, min–max): 1.2k→62.2 (59.9–64.6); 4.4k→69.7
+(65.9–73.5); 34.8k→56.1 (55.5–56.7); 138.9k→60.9 (59.8–62.0) tok/s decode; prefill 233.8 / 539.1 /
+640.9 / 641.0 tok/s.</p>
+<h3 id="conclusion">Conclusion</h3>
+<p>The bottleneck was expert routing/hit rate, not speculation. <code>STRATA_ROUTE_PRIOR=1.5</code> is the main
+lever (+38% decode), but Strata documents a risk of repetition and degradation on long agentic
+tasks (quality was not evaluated here).</p>
+<p>Links: <code>configs/strata-fast.json</code>, <code>results/raw/bench-3060-262k-prior15.json</code>,
+<code>results/raw/bench-3060-262k-spec05.json</code>, <code>results/engine-log-excerpts.txt</code>.</p>
+</main>
+<footer class="site-footer">
+  <p><strong>AI Flight Log RTX 3060</strong> · Append-only, measurement-first LLM-inference flight log: Qwen3.8-Flash-Next IQ3_XXS (42.9 GB MoE) on a 12 GB ASUS RTX 3060 (Ampere GA106, sm_86), Strata 0.1.54 on Windows.</p>
+  <p>Author: <a href="https://github.com/ildargiv">Ildar Gaisin</a> ·
+     Source: <a href="https://github.com/ildargiv/rtx3060-strata-tuning">GitHub repo</a> ·
+     License: <a href="https://github.com/ildargiv/rtx3060-strata-tuning/blob/main/LICENSE">MIT</a> ·
+     Raw data: <a href="https://github.com/ildargiv/rtx3060-strata-tuning/tree/main/results">results</a> · <a href="https://github.com/ildargiv/rtx3060-strata-tuning/tree/main/logs">logs</a> · <a href="https://github.com/ildargiv/rtx3060-strata-tuning/tree/main/configs">configs</a> ·
+     <a href="../data/feed.jsonl">feed.jsonl</a></p>
+  <p>English-only · measured numbers preserved · append-only · <strong>last updated 2026-12-02</strong> · last journal entry 2026-12-02 (No. 012); last correction 2026-11-29 (No. 010) ·
+     <a href="../seo.html">SEO/GEO</a> · <a href="../llms.txt">llms.txt</a> · <a href="../sitemap.xml">sitemap</a></p>
+</footer>
+</body>
+</html>

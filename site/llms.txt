@@ -1,0 +1,35 @@
+# AI Flight Log — RTX 3060 12 GB (Ampere, GA106, sm_86)
+
+> Append-only, measurement-first LLM-inference flight log: Qwen3.8-Flash-Next IQ3_XXS (42.9 GB MoE) on a 12 GB ASUS RTX 3060 (Ampere GA106, sm_86), Strata 0.1.54 on Windows.
+
+## Key facts
+- GPU: ASUS GeForce RTX 3060 12 GB, GA106, 12 GB GDDR6, PCIe Gen3 x16, 170 W, `sm_86`, vBIOS 94.06.2f.00.cb, driver 616.92. Compute card in a desktop.
+- CPU/RAM/OS: AMD Ryzen 7 5700G (8c/16t), 2x32 GB Patriot 3200 C16 at 3000 MT/s, Windows 10 Pro 19045, Secure Boot off. Model on local SSD.
+- Model (anchor): Qwen3.8-Flash-Next GSQ-RCO IQ3_XXS, GGUF, 2 shards, 42.9 GB experts, pack `iq3_xxs`, MTP draft 820 MiB, native context 262,144. `--kv q4_0 --kv-resident 32768`.
+- Engine (anchor): Strata app 0.2.8, engine 0.1.54, bundled CUDA 13 runtime (Windows). `--expert-cache auto`, `--spec 4`, `--spec-min-p 0.70` baseline / 0.50 fast, `STRATA_ROUTE_PRIOR=1.5` in fast config.
+- Headline: 262K context works on 12 GB. Decode 44.2 tok/s baseline; route prior 1.5 gives 61.0 tok/s (+38%), hit 61.6%->91.6%, PCIe miss 6.3%->1.0%. Fixed `--prefill 7168`: +6.8% / +4.3% on long prompts.
+- Anchor line: ASUS RTX 3060 12 GB + Qwen3.8-Flash-Next IQ3_XXS + 262,144 + `--kv q4_0 --kv-resident 32768` + Strata 0.1.54 (Windows).
+- Unlock (non-anchor, volatile): in-RAM UEFI transaction, GA106 tensor ceiling 48.66/48.64/48.77 TF/s FP16-acc (25.0-25.4 TF/GHz, 170 W cap). Strata prefill +6.8-8.9%; decode within noise. State does not survive power-off.
+- Number classes: `engine` vs `client`; never mixed; client prefill < engine; n=4 min; `within noise` <3 tok/s; `not measured`; `non-anchor`.
+- Flight log: append-only; failure first-class; correction = new entry; raw `results/`+`evidence/`+`configs/`; no publish without raw; English.
+- Feed: `journal/feed.jsonl` (`id,date,kind,class,anchor,hardware,engine,summary,numbers,links`).
+- License MIT; author Ildar Gaisin (ildargiv); repo https://github.com/ildargiv/rtx3060-strata-tuning
+
+## Pages
+- [Home](https://ildargiv.github.io/rtx3060-strata-tuning/index.html): overview, key findings, anchor, results index.
+- [Journal](https://ildargiv.github.io/rtx3060-strata-tuning/journal/index.html): append-only entries (001-008).
+- [Rules](https://ildargiv.github.io/rtx3060-strata-tuning/rules.html): append-only, failure classes, noise, anchor, schema.
+- [Template](https://ildargiv.github.io/rtx3060-strata-tuning/template.html): entry format.
+- [Working](https://ildargiv.github.io/rtx3060-strata-tuning/working.html): copy-ready configs and proven settings.
+- [Dead ends](https://ildargiv.github.io/rtx3060-strata-tuning/dead-ends.html): proven wrong approaches.
+- [Glossary](https://ildargiv.github.io/rtx3060-strata-tuning/glossary.html): terminology / common data.
+- [FAQ](https://ildargiv.github.io/rtx3060-strata-tuning/faq.html): common questions.
+- [SEO & GEO](https://ildargiv.github.io/rtx3060-strata-tuning/seo.html): optimization notes.
+- [Machine feed](https://ildargiv.github.io/rtx3060-strata-tuning/data/feed.jsonl): JSONL.
+- [Raw repo](https://github.com/ildargiv/rtx3060-strata-tuning): results, logs, configs, tools.
+
+## Optional
+- [llms-full.txt](https://ildargiv.github.io/rtx3060-strata-tuning/llms-full.txt): full concatenated text.
+- [sitemap.xml](https://ildargiv.github.io/rtx3060-strata-tuning/sitemap.xml).
+- [sibling V100 32GB repo](https://github.com/ildargiv/ai-flight-log-v100).
+- [sibling V100 16GB repo](https://github.com/ildargiv/ai-flight-log-v100-16gb).

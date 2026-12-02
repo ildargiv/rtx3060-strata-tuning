@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dead ends — RTX 3060 12 GB (do not repeat)</title>
+<meta name="description" content="Proven wrong approaches on RTX 3060 12 GB: SSE decode harness, traffic contamination, spec-min-p without hit-rate gain, unlock gotchas, slot/reserve confusion. Symptom, diagnosis, do instead.">
+<meta name="keywords" content="RTX 3060 12GB LLM inference, ASUS RTX 3060 12GB, Ampere GA106, sm_86, Qwen3.8-Flash-Next IQ3_XXS, 42.9GB MoE model on 12GB VRAM, Mixture-of-Experts, expert cache, Strata engine, Strata 0.1.54, STRATA_ROUTE_PRIOR, prefill 7168, kv q4_0, kv-resident 32768, 262144 context, speculative decoding, MTP drafter, GA106 in-RAM UEFI unlock, GEMM TF/s FP16, Windows 10 LLM inference, PCIe Gen3 x16, Ryzen 7 5700G, 170 W power limit, append-only flight log, engine class, client class, GPU inference 12GB VRAM, consumer GPU LLM">
+<meta name="author" content="Ildar Gaisin">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+<meta name="theme-color" content="#0b3d91">
+<meta name="color-scheme" content="light dark">
+<meta name="generator" content="build_site.py">
+<link rel="canonical" href="https://ildargiv.github.io/rtx3060-strata-tuning/dead-ends.html">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="alternate" type="application/feed+json" title="Flight-log JSONL feed" href="data/feed.jsonl">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AI Flight Log RTX 3060">
+<meta property="og:title" content="Dead ends — RTX 3060 12 GB (do not repeat)">
+<meta property="og:description" content="Proven wrong approaches on RTX 3060 12 GB: SSE decode harness, traffic contamination, spec-min-p without hit-rate gain, unlock gotchas, slot/reserve confusion. Symptom, diagnosis, do instead.">
+<meta property="og:url" content="https://ildargiv.github.io/rtx3060-strata-tuning/dead-ends.html">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Dead ends — RTX 3060 12 GB (do not repeat)">
+<meta name="twitter:description" content="Proven wrong approaches on RTX 3060 12 GB: SSE decode harness, traffic contamination, spec-min-p without hit-rate gain, unlock gotchas, slot/reserve confusion. Symptom, diagnosis, do instead.">
+
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://ildargiv.github.io/rtx3060-strata-tuning/"}, {"@type": "ListItem", "position": 2, "name": "Dead ends", "item": "https://ildargiv.github.io/rtx3060-strata-tuning/dead-ends.html"}]}</script>
+</head>
+<body class="">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <a class="brand" href="index.html">AI Flight Log RTX 3060</a>
+  <nav aria-label="Primary">
+    <a href="index.html" >Home</a>
+    <a href="journal/index.html" >Journal</a>
+    <a href="rules.html" >Rules</a>
+    <a href="glossary.html" >Glossary</a>
+    <a href="faq.html" >FAQ</a>
+    <a href="https://github.com/ildargiv/rtx3060-strata-tuning">GitHub</a>
+    <a href="data/feed.jsonl">JSONL feed</a>
+  </nav>
+</header>
+<main id="main">
+<h1 id="dead-ends-already-proven-not-to-work-on-an-rtx-3060-12-gb-do-not-repeat">DEAD ENDS — already proven not to work on an RTX 3060 12 GB (do not repeat)</h1>
+<p>Each row: <strong>symptom → diagnosis → what to do instead</strong>. The symptom is the exact line or observation
+you see, so it can be found by search. Sources are the journal entries and raw data.</p>
+<p>Scope: <strong>one ASUS RTX 3060 12 GB (GA106, <code>sm_86</code>), Windows 10, 170 W.</strong> Volta has its own
+catalogues in <a href="https://github.com/ildargiv/ai-flight-log-v100"><code>ai-flight-log-v100</code></a> and
+<a href="https://github.com/ildargiv/ai-flight-log-v100-16gb"><code>ai-flight-log-v100-16gb</code></a>.</p>
+<h2 id="measurement-harness">Measurement harness</h2>
+<table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Diagnosis</th>
+<th>Do instead</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>decode reads <strong>103.3</strong> or <strong>128.6 tok/s</strong>, far above the engine log</td>
+<td>Decode measured by time to the first SSE chunk; the server emits text in waves</td>
+<td>Parse the engine log line <code>… generated … (X tok/s)</code>; keep the wrong files in <code>results/methodology-failures/</code> (No. 001, No. 005)</td>
+</tr>
+<tr>
+<td>the same 34,759-token prompt gives 57.6 and 53.1 tok/s in one run</td>
+<td>Agent traffic on the same server</td>
+<td>Decode only on an idle server with ≥4 repeats; tag <code>under-traffic</code>; prefill can be compared cautiously (±1%) (No. 005)</td>
+</tr>
+<tr>
+<td>a 1–2 tok/s "win" disappears on the next run</td>
+<td>Difference &lt;3 tok/s is inside the noise floor</td>
+<td>Do not publish it as an effect; record as "within noise" (RULES #5)</td>
+</tr>
+<tr>
+<td>a benchmark number does not match the log</td>
+<td>The stream and the engine measure different things</td>
+<td>Engine timing is the source of truth; client timing is a separate class (RULES #6)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="restart-operator">Restart / operator</h2>
+<table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Diagnosis</th>
+<th>Do instead</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>restart script prints <code>READY</code> but the old server still answers on 8090</td>
+<td>The child process lost the port race; several restarts overlapped</td>
+<td>After a restart check the PID on 8090, the newest <code>engine started</code> line, and <code>n_ctx</code> in <code>/v1/models</code> (No. 005)</td>
+</tr>
+<tr>
+<td>PowerShell 5.1 fails to parse the restart script</td>
+<td>Non-ASCII (Cyrillic) folder path</td>
+<td>ASCII-only restart scripts, <code>$PSScriptRoot</code> (No. 005)</td>
+</tr>
+<tr>
+<td><code>--vision</code> is still in <code>engine started</code> after removing it from <code>args</code></td>
+<td>A separate <code>vision</code> block in the config re-adds the flag</td>
+<td>Check the final command line in the log after every restart; edit the block, not only <code>args</code> (No. 003, No. 005)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="config-and-tuning">Config and tuning</h2>
+<table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Diagnosis</th>
+<th>Do instead</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--spec-min-p 0.5</code> doubles drafts (106 → 221) but decode stays at ~44</td>
+<td>The limit is the expert cache, not the verification window</td>
+<td>Look at the hit-rate / PCIe-miss line; lower min-p only if verification is the bottleneck (No. 003)</td>
+</tr>
+<tr>
+<td>decode loss blamed on <code>--vram-reserve-mib</code></td>
+<td>With the prior off, reserves 1536 and 1200 gave 44.4 and 44.2 tok/s — no reserve effect</td>
+<td>Change one variable at a time; re-check against the old baseline set (No. 003)</td>
+</tr>
+<tr>
+<td>expert-cache slot counts "at the same reserve" do not match</td>
+<td>The runs used different reserves: 2,232 / 3.67 GiB (131K, 1200), 2,089 / 3.43 GiB (262K, 1200), 1,887 / 3.10 GiB (262K, 1536)</td>
+<td>Treat slots as a function of context <strong>and</strong> reserve; compare like with like (No. 002, corrected by No. 008)</td>
+</tr>
+<tr>
+<td>262K decode is 3–4 tok/s below 131K and you want one cause</td>
+<td>No isolated "context only" test was run</td>
+<td>Fix every other parameter, do ≥4 repeats idle, and test expert-cache size separately (No. 002)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="unlock">Unlock</h2>
+<table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Diagnosis</th>
+<th>Do instead</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cold gates: … ss0=0</code>, <code>FINAL status=0x8000000000000006 stage=cold-state attempted=0</code></td>
+<td>The card was warm or the selector registers were zero; the gate correctly refused</td>
+<td>Do not write when the gate does not match; power-cycle and re-check the cold state (No. 006)</td>
+</tr>
+<tr>
+<td>cold report shows <code>SS0=0x13414010</code> instead of <code>0x53414010</code></td>
+<td>One bit differs (bit 30); everything else (PLM/GFW/WPR2/SS1/FB/BAR0) identical</td>
+<td>On this GA106, SS0 bit 30 is excluded from the gate; accept both values as a valid cold state (No. 006)</td>
+</tr>
+<tr>
+<td>a Windows session after transaction #1 behaves like "locked"</td>
+<td>Four refused UEFI boots sat between the transaction and that session; each reinitialized the card</td>
+<td>Only the session directly after a successful transaction with no refused boots in between is valid; keep a clean control (No. 006)</td>
+</tr>
+<tr>
+<td>unlock "disappears" after a reboot or power-off</td>
+<td>The state is volatile in RAM and is not written to flash</td>
+<td>Re-run the transaction for each cold session; never treat it as permanent (No. 006, No. 007)</td>
+</tr>
+<tr>
+<td>Strata prefill gain looks larger than the unlock alone</td>
+<td>The two largest sweep sizes overlapped a memory OC to 7464 MHz</td>
+<td>Fix clocks for the whole sweep; separate unlock from memory OC (No. 007)</td>
+</tr>
+<tr>
+<td>you want a locked GEMM "before" number</td>
+<td>It was never taken on this card; the state is gone after power-off</td>
+<td>At the next full power-off, take locked GEMM first, then unlock and repeat (No. 007)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="numbers-that-mean-nothing">Numbers that mean nothing</h2>
+<table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Diagnosis</th>
+<th>Do instead</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>decode <strong>80–90 tok/s</strong> under Linux (unlocked)</td>
+<td>Observed once, logs not collected</td>
+<td>Not a measured result; do not put it in a table (No. 007)</td>
+</tr>
+<tr>
+<td>decode moved +1.2…+7 tok/s in the unlocked sweep</td>
+<td>Runs were <code>under-traffic</code>; repeats within one size differed by 7.7 tok/s</td>
+<td>Treat as noise; 4 repeats/size on an idle server (No. 007)</td>
+</tr>
+<tr>
+<td>a spot check says 618.6 → 756.5 tok/s at 7,063 t</td>
+<td>It combines unlock + fixed chunk + memory OC, not a clean A/B</td>
+<td>Do not attribute it to one factor (No. 007)</td>
+</tr>
+<tr>
+<td>an entry was published before the run finished</td>
+<td>No raw file existed</td>
+<td>Do not commit until raw files exist in <code>results/</code> (RULES #9)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="common-operator-traps-already-paid-for">Common operator traps (already paid for)</h2>
+<ul>
+<li>Letting the SSE stream define decode speed — it lies by design (waves).</li>
+<li>Comparing slot counts across different reserves and calling it a context effect.</li>
+<li>Removing <code>--vision</code> from <code>args</code> while the config's <code>vision</code> block re-adds it.</li>
+<li>Treating a volatile in-RAM unlock as a permanent card modification.</li>
+<li>Believing a "READY" banner instead of checking the PID, the newest engine line, and <code>n_ctx</code>.</li>
+</ul>
+</main>
+<footer class="site-footer">
+  <p><strong>AI Flight Log RTX 3060</strong> · Append-only, measurement-first LLM-inference flight log: Qwen3.8-Flash-Next IQ3_XXS (42.9 GB MoE) on a 12 GB ASUS RTX 3060 (Ampere GA106, sm_86), Strata 0.1.54 on Windows.</p>
+  <p>Author: <a href="https://github.com/ildargiv">Ildar Gaisin</a> ·
+     Source: <a href="https://github.com/ildargiv/rtx3060-strata-tuning">GitHub repo</a> ·
+     License: <a href="https://github.com/ildargiv/rtx3060-strata-tuning/blob/main/LICENSE">MIT</a> ·
+     Raw data: <a href="https://github.com/ildargiv/rtx3060-strata-tuning/tree/main/results">results</a> · <a href="https://github.com/ildargiv/rtx3060-strata-tuning/tree/main/logs">logs</a> · <a href="https://github.com/ildargiv/rtx3060-strata-tuning/tree/main/configs">configs</a> ·
+     <a href="data/feed.jsonl">feed.jsonl</a></p>
+  <p>English-only · measured numbers preserved · append-only · <strong>last updated 2026-12-02</strong> · last journal entry 2026-12-02 (No. 012); last correction 2026-11-29 (No. 010) ·
+     <a href="seo.html">SEO/GEO</a> · <a href="llms.txt">llms.txt</a> · <a href="sitemap.xml">sitemap</a></p>
+</footer>
+</body>
+</html>

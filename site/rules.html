@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flight-log rules — append-only, English, schema</title>
+<meta name="description" content="Rules for the append-only English measurement log: failure classes, noise, anchor line, engine-vs-client number classes, machine-readable feed.jsonl schema.">
+<meta name="keywords" content="RTX 3060 12GB LLM inference, ASUS RTX 3060 12GB, Ampere GA106, sm_86, Qwen3.8-Flash-Next IQ3_XXS, 42.9GB MoE model on 12GB VRAM, Mixture-of-Experts, expert cache, Strata engine, Strata 0.1.54, STRATA_ROUTE_PRIOR, prefill 7168, kv q4_0, kv-resident 32768, 262144 context, speculative decoding, MTP drafter, GA106 in-RAM UEFI unlock, GEMM TF/s FP16, Windows 10 LLM inference, PCIe Gen3 x16, Ryzen 7 5700G, 170 W power limit, append-only flight log, engine class, client class, GPU inference 12GB VRAM, consumer GPU LLM">
+<meta name="author" content="Ildar Gaisin">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+<meta name="theme-color" content="#0b3d91">
+<meta name="color-scheme" content="light dark">
+<meta name="generator" content="build_site.py">
+<link rel="canonical" href="https://ildargiv.github.io/rtx3060-strata-tuning/rules.html">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="alternate" type="application/feed+json" title="Flight-log JSONL feed" href="data/feed.jsonl">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AI Flight Log RTX 3060">
+<meta property="og:title" content="Flight-log rules — append-only, English, schema">
+<meta property="og:description" content="Rules for the append-only English measurement log: failure classes, noise, anchor line, engine-vs-client number classes, machine-readable feed.jsonl schema.">
+<meta property="og:url" content="https://ildargiv.github.io/rtx3060-strata-tuning/rules.html">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Flight-log rules — append-only, English, schema">
+<meta name="twitter:description" content="Rules for the append-only English measurement log: failure classes, noise, anchor line, engine-vs-client number classes, machine-readable feed.jsonl schema.">
+
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://ildargiv.github.io/rtx3060-strata-tuning/"}, {"@type": "ListItem", "position": 2, "name": "Rules", "item": "https://ildargiv.github.io/rtx3060-strata-tuning/rules.html"}]}</script>
+</head>
+<body class="">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <a class="brand" href="index.html">AI Flight Log RTX 3060</a>
+  <nav aria-label="Primary">
+    <a href="index.html" >Home</a>
+    <a href="journal/index.html" >Journal</a>
+    <a href="rules.html" aria-current="page">Rules</a>
+    <a href="glossary.html" >Glossary</a>
+    <a href="faq.html" >FAQ</a>
+    <a href="https://github.com/ildargiv/rtx3060-strata-tuning">GitHub</a>
+    <a href="data/feed.jsonl">JSONL feed</a>
+  </nav>
+</header>
+<main id="main">
+<h1 id="flight-log-rules">Flight-log rules</h1>
+<p>English-only. Append-only measurement log. These rules keep entries comparable and honest. The
+machine-readable schema in rule 7 must match <code>journal/feed.jsonl</code>. See <code>TEMPLATE.md</code> for the entry
+shape and <code>GLOSSARY.md</code> for terminology.</p>
+<ol>
+<li><strong>Append-only.</strong> Entries are never edited retroactively. If a number was wrong, add a new
+   <strong>correction</strong> entry (<code>kind: correction</code>, title <code>Correction to No. NNN</code>). The old entry stays
+   as-is: the value of a flight log is seeing <em>what was known, and when</em>. Translating an entry into
+   English does not change measured numbers. <strong>Append-only concerns facts, not byte-identity:</strong> this
+   English rendering reformats, fixes stale metadata, and normalizes schema without changing any
+   measured number; the original-language originals remain in version control; raw <code>results/</code>,
+   <code>evidence/</code>, <code>configs/</code>, and <code>scripts/</code> are untouched. A corrected number always arrives as a
+   new <code>correction</code> entry (see No. 008).</li>
+<li><strong>Failure is a first-class entry, same rank as success.</strong> Every failed or aborted measurement
+   requires two fields: <strong>how to recognize it</strong> (signal / log line / anomalous number) and
+   <strong>what to do instead</strong> (fix / workaround). Otherwise it is a complaint, not data. Never invent
+   data; write <code>not measured</code>.</li>
+<li><strong>Failure class</strong> — one of: <code>hardware</code> / <code>driver</code> / <code>engine</code> / <code>config</code> / <code>operator</code> (my own
+   action error) / <code>harness</code> (measurement error). <code>operator</code> = the human ran it wrong; <code>harness</code>
+   = the measuring tool was wrong; <code>engine</code> = the inference engine; <code>hardware</code> = the card/host;
+   <code>driver</code> = GPU driver; <code>config</code> = wrong settings. Classifying failures shows where the system
+   breaks most often. (An entry may also carry topic <code>class</code> tags — see rule 7; failure class is
+   separate.)</li>
+<li><strong>Anchor.</strong> One comparison line, re-measured at every stable engine release:
+   <strong>RTX 3060 12 GB (GA106, 170 W) + Qwen3.8-Flash-Next IQ3_XXS + 262,144 context +
+   <code>--kv q4_0 --kv-resident 32768</code> + Strata 0.1.54 (Windows).</strong> The <strong>fast configuration</strong> adds
+   <code>STRATA_ROUTE_PRIOR=1.5</code>; Strata documents a quality risk for long agentic runs, so that risk is
+   tracked separately from the speed anchor and is <strong>not evaluated here</strong>. Experimental branches
+   (unlock, memory overclock, other toggles) are separate, <strong>non-anchor</strong> entries and do not move
+   the anchor. Comparisons with the V100 cards link to the sibling repos; never merge the two
+   series in one table.</li>
+<li><strong>Noise.</strong> Decode without <strong>n=4 repeats on an idle server</strong> is an observation, not a conclusion.
+   Differences <strong>&lt; 3 tok/s</strong> are recorded as <strong>"within noise"</strong>. Runs under agent traffic are
+   tagged <strong><code>under-traffic</code></strong>.</li>
+<li><strong>Two number classes are never mixed.</strong> <strong><code>engine</code></strong> = engine timings (the log line
+   <code>prompt … = … reused + … read … generated … (X tok/s)</code>); <strong><code>client</code></strong> = harness measurements
+   over HTTP/SSE (<code>scripts/bench_3060.py</code> early mode: time to first chunk, total time, tok/s).
+   <code>client</code> prefill is lower because it includes TTFT and stream overhead. Tables always state the
+   class. The early client decode numbers in this repo were wrong (103.3 / 128.6 tok/s versus
+   47.8 / 45.5 engine) and are kept in <code>results/methodology-failures/</code>.</li>
+<li><strong>Machine-readable part.</strong> Every entry is duplicated as one line in <code>journal/feed.jsonl</code>.
+   Fields:
+   - <code>id</code> (string, <code>"NNN"</code>, append-only, no renumbering),
+   - <code>date</code> (ISO <code>YYYY-MM-DD</code>),
+   - <code>kind</code> ∈ <strong><code>success</code> | <code>failure</code> | <code>neutral</code> | <code>mixed</code> | <code>correction</code></strong>,
+   - <code>class</code> (array of topic tags, e.g. <code>hardware</code>, <code>driver</code>, <code>engine</code>, <code>config</code>, <code>operator</code>,
+     <code>harness</code>, <code>baseline</code>, <code>tuning</code>, <code>bench</code>, <code>probe</code>, <code>ops</code>, <code>unlock</code>, <code>non-anchor</code>; distinct
+     from the failure class in rule 3),
+   - <code>anchor</code> (boolean; <code>true</code> only for the anchor line; default <code>false</code>),
+   - <code>hardware</code> and <code>engine</code> (non-empty strings with the real card/engine, never <code>same</code>/<code>null</code>),
+   - <code>summary</code> (one line),
+   - <code>numbers</code> (object; <code>{}</code> if none; <strong>no new numbers here that aren't in the entry</strong>),
+   - <code>links</code> (array of repo-relative paths and/or URLs).
+   Failure <code>kind</code> entries also carry <code>failure_class</code>. (Feed lines are append-only too.)</li>
+<li><strong>Links to raw.</strong> <code>results/raw/</code> = JSON/CSV per run; <code>results/methodology-failures/</code> = wrong
+   measurements kept on purpose; <code>evidence/</code> = UEFI preflight/transaction logs; <code>configs/</code> =
+   launch configs; <code>scripts/</code> = measurement scripts. <strong>No secrets</strong> are published. Host paths are
+   replaced with <code>&lt;STRATA&gt;</code> / <code>&lt;DATA&gt;</code> placeholders in the configs. Original-language fragments in
+   raw logs are preserved verbatim; measured numbers are authoritative.</li>
+<li><strong>Publish only after raw.</strong> No run file → no entry. Nothing is published without evidence.</li>
+<li><strong>English, standardized data.</strong> Entries, rules, template, index, and feed are English (US).
+    Units are explicit (<code>MiB</code>/<code>GiB</code>, <code>MHz</code>, <code>W</code>, <code>°C</code>, <code>tok/s</code>, <code>s</code>, <code>ms</code>, <code>tokens</code>, <code>GB/s</code>,
+    <code>TF/s</code>, <code>n=</code>). Numbers use standard form; no thousands ambiguity. Quoted engine output is
+    verbatim (it may contain original-language text or placeholder paths).</li>
+<li><strong>Env-proof rule.</strong> An environment-only setting is not a setting until you can show it reached
+    the engine. <code>STRATA_ROUTE_PRIOR=1.5</code> lives in the <code>env</code> block of
+    <a href="https://github.com/ildargiv/rtx3060-strata-tuning/blob/main/configs/strata-fast.json"><code>configs/strata-fast.json</code></a> and is evidenced by the engine's own
+    cache lines (hit rate 61.6% → 91.6%, PCIe misses 6.3% → 1.0%) — not by the launch arguments,
+    where it does not appear. If a value cannot be shown in the config <strong>and</strong> in engine output,
+    record it as <code>not measured</code>. Never claim a toggle works because it was typed somewhere.</li>
+<li><strong>Scope.</strong> This log covers one <strong>12 GB Ampere GA106</strong> card on Windows. Volta results belong to
+    <a href="https://github.com/ildargiv/ai-flight-log-v100"><code>ai-flight-log-v100</code></a> (32 GB) and
+    <a href="https://github.com/ildargiv/ai-flight-log-v100-16gb"><code>ai-flight-log-v100-16gb</code></a> (16 GB);
+    the CMP 90HX line belongs to
+    <a href="https://github.com/ildargiv/cmp90hx-strata-tuning"><code>cmp90hx-strata-tuning</code></a>. Do not present
+    numbers from different architectures, memory sizes, KV dtypes, or operating systems as one
+    series.</li>
+<li><strong>Corrections to translations.</strong> Translations under <code>translations/</code> are faithful renderings of
+    the English canonical. A wrong <strong>number</strong> is corrected by a new English <code>correction</code> entry and
+    the translation is updated to match it; a translation is never the place where a number
+    changes.</li>
+</ol>
+</main>
+<footer class="site-footer">
+  <p><strong>AI Flight Log RTX 3060</strong> · Append-only, measurement-first LLM-inference flight log: Qwen3.8-Flash-Next IQ3_XXS (42.9 GB MoE) on a 12 GB ASUS RTX 3060 (Ampere GA106, sm_86), Strata 0.1.54 on Windows.</p>
+  <p>Author: <a href="https://github.com/ildargiv">Ildar Gaisin</a> ·
+     Source: <a href="https://github.com/ildargiv/rtx3060-strata-tuning">GitHub repo</a> ·
+     License: <a href="https://github.com/ildargiv/rtx3060-strata-tuning/blob/main/LICENSE">MIT</a> ·
+     Raw data: <a href="https://github.com/ildargiv/rtx3060-strata-tuning/tree/main/results">results</a> · <a href="https://github.com/ildargiv/rtx3060-strata-tuning/tree/main/logs">logs</a> · <a href="https://github.com/ildargiv/rtx3060-strata-tuning/tree/main/configs">configs</a> ·
+     <a href="data/feed.jsonl">feed.jsonl</a></p>
+  <p>English-only · measured numbers preserved · append-only · <strong>last updated 2026-12-02</strong> · last journal entry 2026-12-02 (No. 012); last correction 2026-11-29 (No. 010) ·
+     <a href="seo.html">SEO/GEO</a> · <a href="llms.txt">llms.txt</a> · <a href="sitemap.xml">sitemap</a></p>
+</footer>
+</body>
+</html>

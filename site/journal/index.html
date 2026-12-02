@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flight-log journal — all entries (English)</title>
+<meta name="description" content="Index of append-only dated entries on RTX 3060 12 GB LLM inference; kind/class; machine feed.jsonl; raw results.">
+<meta name="keywords" content="RTX 3060 12GB LLM inference, ASUS RTX 3060 12GB, Ampere GA106, sm_86, Qwen3.8-Flash-Next IQ3_XXS, 42.9GB MoE model on 12GB VRAM, Mixture-of-Experts, expert cache, Strata engine, Strata 0.1.54, STRATA_ROUTE_PRIOR, prefill 7168, kv q4_0, kv-resident 32768, 262144 context, speculative decoding, MTP drafter, GA106 in-RAM UEFI unlock, GEMM TF/s FP16, Windows 10 LLM inference, PCIe Gen3 x16, Ryzen 7 5700G, 170 W power limit, append-only flight log, engine class, client class, GPU inference 12GB VRAM, consumer GPU LLM">
+<meta name="author" content="Ildar Gaisin">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+<meta name="theme-color" content="#0b3d91">
+<meta name="color-scheme" content="light dark">
+<meta name="generator" content="build_site.py">
+<link rel="canonical" href="https://ildargiv.github.io/rtx3060-strata-tuning/journal/index.html">
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="alternate" type="application/feed+json" title="Flight-log JSONL feed" href="../data/feed.jsonl">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AI Flight Log RTX 3060">
+<meta property="og:title" content="Flight-log journal — all entries (English)">
+<meta property="og:description" content="Index of append-only dated entries on RTX 3060 12 GB LLM inference; kind/class; machine feed.jsonl; raw results.">
+<meta property="og:url" content="https://ildargiv.github.io/rtx3060-strata-tuning/journal/index.html">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Flight-log journal — all entries (English)">
+<meta name="twitter:description" content="Index of append-only dated entries on RTX 3060 12 GB LLM inference; kind/class; machine feed.jsonl; raw results.">
+
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://ildargiv.github.io/rtx3060-strata-tuning/"}, {"@type": "ListItem", "position": 2, "name": "Journal", "item": "https://ildargiv.github.io/rtx3060-strata-tuning/journal/index.html"}]}</script>
+</head>
+<body class="">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <a class="brand" href="../index.html">AI Flight Log RTX 3060</a>
+  <nav aria-label="Primary">
+    <a href="../index.html" >Home</a>
+    <a href="../journal/index.html" aria-current="page">Journal</a>
+    <a href="../rules.html" >Rules</a>
+    <a href="../glossary.html" >Glossary</a>
+    <a href="../faq.html" >FAQ</a>
+    <a href="https://github.com/ildargiv/rtx3060-strata-tuning">GitHub</a>
+    <a href="../data/feed.jsonl">JSONL feed</a>
+  </nav>
+</header>
+<main id="main">
+<h1 id="flight-log">Flight log</h1>
+<p>Index of dated entries. <strong>Language policy:</strong> English-only (US); entries, rules, template, and this
+index are English; quoted engine output is verbatim; raw logs may contain original-language
+fragments preserved as evidence. <strong>Append-only</strong> — corrections are new <code>correction</code> entries, see
+<a href="../rules.html"><code>../RULES.md</code></a>. Anchor line: see <a href="../index.html#anchor-configuration"><code>../README.md</code></a>.</p>
+<p><strong>Machine feed:</strong> <a href="../data/feed.jsonl"><code>feed.jsonl</code></a> (schema in <code>RULES.md</code> #7). <strong>Compact index:</strong>
+<a href="https://github.com/ildargiv/rtx3060-strata-tuning/blob/main/journal/INDEX.md"><code>INDEX.md</code></a>. <strong>Raw runs:</strong> <a href="https://github.com/ildargiv/rtx3060-strata-tuning/blob/main/results"><code>../results/</code></a>. <strong>Evidence:</strong>
+<a href="https://github.com/ildargiv/rtx3060-strata-tuning/blob/main/evidence"><code>../evidence/</code></a>. <strong>Terminology:</strong> <a href="../glossary.html"><code>../GLOSSARY.md</code></a>.</p>
+<table>
+<thead>
+<tr>
+<th>No.</th>
+<th>Date</th>
+<th>Engine</th>
+<th>Kind / class</th>
+<th>Anchor</th>
+<th>Summary (EN)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="001.html">001</a></td>
+<td>2026-10-31</td>
+<td>0.1.54 (app 0.2.8)</td>
+<td>mixed / baseline + harness</td>
+<td>yes</td>
+<td>Starting point at 131K: prefill 692.3 tok/s @ 7,063 t, decode 47.8 tok/s; the early SSE benchmark wrongly reported 103.3 / 128.6 tok/s.</td>
+</tr>
+<tr>
+<td><a href="002.html">002</a></td>
+<td>2026-10-31</td>
+<td>0.1.54</td>
+<td>neutral / config + engine</td>
+<td>yes</td>
+<td>262K context enabled: prefill 617.1 tok/s @ 7,063 t, decode dropped to ~44.2 tok/s (44.4–46.0 in other runs); expert cache shrank (2,232 → 1,887 slots in the compared runs); cause not isolated. Corrected by 008.</td>
+</tr>
+<tr>
+<td><a href="003.html">003</a></td>
+<td>2026-10-31</td>
+<td>0.1.54</td>
+<td>mixed / tuning + config + operator</td>
+<td>yes</td>
+<td><code>STRATA_ROUTE_PRIOR=1.5</code> raised decode 44.2 → 61.0 tok/s (code 63.1), hit 61.6% → 91.6%, PCIe misses 6.3% → 1.0%; <code>--spec-min-p</code> and the reserve attribution gave no real gain.</td>
+</tr>
+<tr>
+<td><a href="004.html">004</a></td>
+<td>2026-10-31</td>
+<td>0.1.54</td>
+<td>mixed / tuning + harness</td>
+<td>yes</td>
+<td>Fixed <code>--prefill 7168</code>: long-prompt prefill +6.8% (34.8k) and +4.3% (138.9k); decode movement under traffic not attributed. One table cell corrected by 008.</td>
+</tr>
+<tr>
+<td><a href="005.html">005</a></td>
+<td>2026-10-31</td>
+<td>0.1.54</td>
+<td>neutral / harness + operator + methodology</td>
+<td>yes</td>
+<td>Methodology corrections: engine-log timing instead of SSE, nonce prompts, restart/port/<code>n_ctx</code> checks, the vision block, and <code>under-traffic</code> decode treated as noise.</td>
+</tr>
+<tr>
+<td><a href="006.html">006</a></td>
+<td>2026-10-31</td>
+<td>pre-boot (GA106)</td>
+<td>mixed / hardware + unlock</td>
+<td>no</td>
+<td>Preflight passed; transaction #1 completed but the state did not survive later boots; SS0 bit-30 gate variance; RUN10 completed with <code>SS0=0x88888888</code> / <code>SS1=0x8</code> after FLR (volatile).</td>
+</tr>
+<tr>
+<td><a href="007.html">007</a></td>
+<td>2026-10-31</td>
+<td>0.1.54 (RUN10)</td>
+<td>mixed / hardware + harness</td>
+<td>no</td>
+<td>Unlocked GEMM 48.66 / 48.64 / 48.77 TF/s FP16-acc (25.0–25.4 TF/GHz, power-capped); Strata prefill +6.8–8.9% vs the locked baseline; decode within noise; memory OC overlapped the large sizes.</td>
+</tr>
+<tr>
+<td><a href="008.html">008</a></td>
+<td>2026-12-02</td>
+<td>n/a (correction)</td>
+<td>correction / harness + operator</td>
+<td>no</td>
+<td>Correction to 002 and 004: the 262K expert-cache slot attribution and one 4,392-token prefill cell; no measured number changed.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Headline:</strong> <code>STRATA_ROUTE_PRIOR=1.5</code> lifted decode <strong>44.2 → 61.0 tok/s</strong> (+38%) on the locked
+card, with expert hit <strong>61.6% → 91.6%</strong> and PCIe misses <strong>6.3% → 1.0%</strong>. See
+<a href="../index.html#headline-results"><code>../README.md</code></a>.</p>
+<p><strong>Corrections:</strong> <a href="008.html">008</a> corrects <a href="002.html">002</a> and <a href="004.html">004</a>
+without changing any measured number. Entries are never renumbered.</p>
+</main>
+<footer class="site-footer">
+  <p><strong>AI Flight Log RTX 3060</strong> · Append-only, measurement-first LLM-inference flight log: Qwen3.8-Flash-Next IQ3_XXS (42.9 GB MoE) on a 12 GB ASUS RTX 3060 (Ampere GA106, sm_86), Strata 0.1.54 on Windows.</p>
+  <p>Author: <a href="https://github.com/ildargiv">Ildar Gaisin</a> ·
+     Source: <a href="https://github.com/ildargiv/rtx3060-strata-tuning">GitHub repo</a> ·
+     License: <a href="https://github.com/ildargiv/rtx3060-strata-tuning/blob/main/LICENSE">MIT</a> ·
+     Raw data: <a href="https://github.com/ildargiv/rtx3060-strata-tuning/tree/main/results">results</a> · <a href="https://github.com/ildargiv/rtx3060-strata-tuning/tree/main/logs">logs</a> · <a href="https://github.com/ildargiv/rtx3060-strata-tuning/tree/main/configs">configs</a> ·
+     <a href="../data/feed.jsonl">feed.jsonl</a></p>
+  <p>English-only · measured numbers preserved · append-only · <strong>last updated 2026-12-02</strong> · last journal entry 2026-12-02 (No. 012); last correction 2026-11-29 (No. 010) ·
+     <a href="../seo.html">SEO/GEO</a> · <a href="../llms.txt">llms.txt</a> · <a href="../sitemap.xml">sitemap</a></p>
+</footer>
+</body>
+</html>

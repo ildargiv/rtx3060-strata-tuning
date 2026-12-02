@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>No. 007 · 2026-10-31 · engine 0.1.54 (RUN10, unlocked) · Full GEMM speed and +7–9% prefill in Strata</title>
+<meta name="description" content="No. 007 · 2026-10-31 · engine 0.1.54 RUN10, unlocked · Full GEMM speed and +7–9% prefill in Strata Conditions: same RTX 3060 12 GB, Windows session after t…">
+<meta name="keywords" content="RTX 3060 12GB LLM inference, ASUS RTX 3060 12GB, Ampere GA106, sm_86, Qwen3.8-Flash-Next IQ3_XXS, 42.9GB MoE model on 12GB VRAM, Mixture-of-Experts, expert cache, Strata engine, Strata 0.1.54, STRATA_ROUTE_PRIOR, prefill 7168, kv q4_0, kv-resident 32768, 262144 context, speculative decoding, MTP drafter, GA106 in-RAM UEFI unlock, GEMM TF/s FP16, Windows 10 LLM inference, PCIe Gen3 x16, Ryzen 7 5700G, 170 W power limit, append-only flight log, engine class, client class, GPU inference 12GB VRAM, consumer GPU LLM">
+<meta name="author" content="Ildar Gaisin">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+<meta name="theme-color" content="#0b3d91">
+<meta name="color-scheme" content="light dark">
+<meta name="generator" content="build_site.py">
+<link rel="canonical" href="https://ildargiv.github.io/rtx3060-strata-tuning/journal/007.html">
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="alternate" type="application/feed+json" title="Flight-log JSONL feed" href="../data/feed.jsonl">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="AI Flight Log RTX 3060">
+<meta property="og:title" content="No. 007 · 2026-10-31 · engine 0.1.54 (RUN10, unlocked) · Full GEMM speed and +7–9% prefill in Strata">
+<meta property="og:description" content="No. 007 · 2026-10-31 · engine 0.1.54 RUN10, unlocked · Full GEMM speed and +7–9% prefill in Strata Conditions: same RTX 3060 12 GB, Windows session after t…">
+<meta property="og:url" content="https://ildargiv.github.io/rtx3060-strata-tuning/journal/007.html">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="No. 007 · 2026-10-31 · engine 0.1.54 (RUN10, unlocked) · Full GEMM speed and +7–9% prefill in Strata">
+<meta name="twitter:description" content="No. 007 · 2026-10-31 · engine 0.1.54 RUN10, unlocked · Full GEMM speed and +7–9% prefill in Strata Conditions: same RTX 3060 12 GB, Windows session after t…">
+
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "No. 007 · 2026-10-31 · engine 0.1.54 (RUN10, unlocked) · Full GEMM speed and +7–9% prefill in Strata", "name": "No. 007 · 2026-10-31 · engine 0.1.54 (RUN10, unlocked) · Full GEMM speed and +7–9% prefill in Strata", "datePublished": "2026-10-31", "dateModified": "2026-10-31", "inLanguage": "en", "author": {"@id": "https://ildargiv.github.io/rtx3060-strata-tuning/#org"}, "publisher": {"@id": "https://ildargiv.github.io/rtx3060-strata-tuning/#org"}, "isPartOf": {"@id": "https://ildargiv.github.io/rtx3060-strata-tuning/#dataset"}, "license": "https://github.com/ildargiv/rtx3060-strata-tuning/blob/main/LICENSE", "url": "https://ildargiv.github.io/rtx3060-strata-tuning/journal/007.html", "isBasedOn": "https://github.com/ildargiv/rtx3060-strata-tuning/blob/main/journal/entries/007.md", "keywords": ["RTX 3060 12GB LLM inference", "ASUS RTX 3060 12GB", "Ampere GA106", "sm_86", "Qwen3.8-Flash-Next IQ3_XXS", "42.9GB MoE model on 12GB VRAM", "Mixture-of-Experts", "expert cache", "Strata engine", "Strata 0.1.54", "STRATA_ROUTE_PRIOR", "prefill 7168", "kv q4_0", "kv-resident 32768", "262144 context", "speculative decoding", "MTP drafter", "GA106 in-RAM UEFI unlock", "GEMM TF/s FP16", "Windows 10 LLM inference", "PCIe Gen3 x16", "Ryzen 7 5700G", "170 W power limit", "append-only flight log", "engine class", "client class", "GPU inference 12GB VRAM", "consumer GPU LLM"], "articleSection": "Flight log"}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://ildargiv.github.io/rtx3060-strata-tuning/"}, {"@type": "ListItem", "position": 2, "name": "Journal", "item": "https://ildargiv.github.io/rtx3060-strata-tuning/journal/index.html"}, {"@type": "ListItem", "position": 3, "name": "No. 007", "item": "https://ildargiv.github.io/rtx3060-strata-tuning/journal/007.html"}]}</script>
+</head>
+<body class="">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <a class="brand" href="../index.html">AI Flight Log RTX 3060</a>
+  <nav aria-label="Primary">
+    <a href="../index.html" >Home</a>
+    <a href="../journal/index.html" aria-current="page">Journal</a>
+    <a href="../rules.html" >Rules</a>
+    <a href="../glossary.html" >Glossary</a>
+    <a href="../faq.html" >FAQ</a>
+    <a href="https://github.com/ildargiv/rtx3060-strata-tuning">GitHub</a>
+    <a href="../data/feed.jsonl">JSONL feed</a>
+  </nav>
+</header>
+<main id="main">
+<h2 id="no-007-2026-10-31-engine-0154-run10-unlocked-full-gemm-speed-and-79-prefill-in-strata">No. 007 · 2026-10-31 · engine 0.1.54 (RUN10, unlocked) · Full GEMM speed and +7–9% prefill in Strata</h2>
+<p><strong>Conditions:</strong> same RTX 3060 12 GB, Windows session after the successful RUN10 transaction
+(No. 006). Driver 616.92, 170 W limit. GEMM was measured with the Strata server stopped; Strata
+sweeps ran with agent traffic (<code>under-traffic</code> for decode). During the sweep the memory clock moved
+from 7301 to 7464 MHz (the owner's small OC, ~17:22), SM 1957–2002 MHz.</p>
+<p><strong>Config:</strong> Strata fast (<code>configs/strata-fast.json</code>, prior 1.5, prefill 7168, 262K). GEMM harness:
+MSVC (VS 2022), CUDA 12.6 nvcc, <code>-arch=sm_86</code>, cuBLAS 12.8, 4096×4096, 15 s, 3 runs, NVML sampling
+200 ms.</p>
+<h3 id="what-worked">What worked</h3>
+<ul>
+<li><strong>GEMM in the unlocked state (full GA106 tensor speed):</strong> FP16 tensor FP32-acc <strong>48.66 / 48.64 /
+  48.77 TF/s</strong> (131 W, SM 1942–1950 MHz); BF16 tensor 50.57 / 50.44 / 50.50 (147 W); FP16×FP16
+  control 47.93 / 47.81 / 47.82 (122 W); FP32 8.31 / 8.31 / 8.29 (138 W). <strong>25.0–25.4 TF/GHz</strong> —
+  the ceiling, with the 170 W limit binding (reason bit <code>0x4</code>). For reference: the upstream GA106
+  card showed 25.79→47.42 TF/s (locked→unlocked), controls flat.</li>
+<li><strong>Prefill in Strata grew against the locked baseline (step 8):</strong> 1.152k 228.6→244.2 (+6.8%),
+  4.392k 534.4→582.2 (+8.9%), 34.758k 684.7→744.5 (+8.7%), 138.852k 668.7→719.8 (+7.6%). Sweep:
+  2 repeats baseline, 4 repeats unlocked, <code>0 reused</code>.</li>
+<li>A single spot-check at 7,063 t (prefill 7168, OC): <strong>618.6 → 756.5 tok/s</strong> — combines unlock +
+  fixed chunk + memory OC, not a clean A/B.</li>
+<li>Under decode load the power limit binds: 45 min (1,318 samples) — median <strong>167 W of 170 W</strong>,
+  73 °C, SM 1957 MHz, memory 7464 MHz, reason bit <code>0x4</code> in 871/1,318 samples.</li>
+</ul>
+<h3 id="what-failed">What failed</h3>
+<ul>
+<li>(class: harness/noise) Decode in the sweep moved by +1.2…+7 tok/s (62.0→67.9 / 59.2→66.2 /
+  62.7→63.9 / 57.8→61.0), but the runs were <code>under-traffic</code>; inside run B repeats of one size
+  differed by 7.7 tok/s. The decode conclusion is <strong>noise</strong>, not an effect.</li>
+<li><strong>How to recognize it:</strong> the spread of repeats is comparable to the median shift; third-party
+    traffic is present.</li>
+<li><strong>What to do instead:</strong> 4 repeats/size on an idle server.</li>
+<li>(class: hardware/method) The two largest sweep sizes partially overlapped the memory clock
+  switching to 7464 MHz — their gain contains the memory OC contribution, not only the unlock.</li>
+<li><strong>How to recognize it:</strong> a clock change in <code>nvidia-smi</code>/the power log in the middle of a series.</li>
+<li><strong>What to do instead:</strong> fix clocks for the whole sweep; separate the factors.</li>
+<li>(class: hardware) <strong>Locked-state GEMM on this card was not measured</strong> — there is no "before" of
+  its own (only unlocked and the upstream reference).</li>
+<li><strong>How to recognize it:</strong> there is no locked run for this card in <code>results/raw/gemm/</code>.</li>
+<li><strong>What to do instead:</strong> at the next full power-off — locked GEMM first, then (optionally)
+    unlock and repeat.</li>
+<li>A decode observation of 80–90 tok/s under Linux (unlocked) — logs were not collected and it is
+  not part of the tables.</li>
+</ul>
+<h3 id="numbers-class-engine-for-strata-prefill-gemm-is-a-separate-harness">Numbers (class engine for Strata prefill; GEMM is a separate harness)</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">prompt t</th>
+<th style="text-align: right;">prefill locked</th>
+<th style="text-align: right;">prefill unlocked (RUN10)</th>
+<th style="text-align: right;">Δ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">1 152</td>
+<td style="text-align: right;">228.6</td>
+<td style="text-align: right;">244.2</td>
+<td style="text-align: right;">+6.8%</td>
+</tr>
+<tr>
+<td style="text-align: right;">4 392</td>
+<td style="text-align: right;">534.4</td>
+<td style="text-align: right;">582.2</td>
+<td style="text-align: right;">+8.9%</td>
+</tr>
+<tr>
+<td style="text-align: right;">34 758</td>
+<td style="text-align: right;">684.7</td>
+<td style="text-align: right;">744.5</td>
+<td style="text-align: right;">+8.7%*</td>
+</tr>
+<tr>
+<td style="text-align: right;">138 852</td>
+<td style="text-align: right;">668.7</td>
+<td style="text-align: right;">719.8</td>
+<td style="text-align: right;">+7.6%*</td>
+</tr>
+</tbody>
+</table>
+<p>* partially overlapped with the memory OC (7464 MHz).</p>
+<table>
+<thead>
+<tr>
+<th>GEMM (unlocked, TF/s, run1/2/3)</th>
+<th style="text-align: right;">avg power</th>
+<th style="text-align: right;">SM MHz (med)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FP16×FP32-acc: 48.66 / 48.64 / 48.77</td>
+<td style="text-align: right;">131 W</td>
+<td style="text-align: right;">1942–1950</td>
+</tr>
+<tr>
+<td>BF16×FP32-acc: 50.57 / 50.44 / 50.50</td>
+<td style="text-align: right;">147 W</td>
+<td style="text-align: right;">1980–1995</td>
+</tr>
+<tr>
+<td>FP16×FP16: 47.93 / 47.81 / 47.82</td>
+<td style="text-align: right;">122 W</td>
+<td style="text-align: right;">1792–1800</td>
+</tr>
+<tr>
+<td>FP32: 8.31 / 8.31 / 8.29</td>
+<td style="text-align: right;">138 W</td>
+<td style="text-align: right;">1815–1822</td>
+</tr>
+</tbody>
+</table>
+<h3 id="conclusion">Conclusion</h3>
+<p>At the hardware level, after RUN10 the card shows the full GA106 tensor ceiling (≈48.7 TF/s
+FP16-acc, power-capped). In Strata this showed up as a stable prefill gain (+7–9% over baseline),
+while decode stayed within noise and is bound by the CPU/RAM expert pool and the 170 W limit, not
+by tensor performance. The unlock state is volatile (it does not survive power-off). The quality of
+<code>STRATA_ROUTE_PRIOR=1.5</code> was not evaluated.</p>
+<p>Links: <code>results/raw/gemm/</code>, <code>results/raw/bench-3060-262k-post-run10-unlocked.json</code>,
+<code>results/raw/bench-3060-262k-post-run10-oc.json</code>, <code>results/raw/gpu-power-run10-sweep.csv</code>,
+<code>results/raw/gpu-power-after-oc.csv</code>, <code>assets/strata-monitor.png</code>.</p>
+</main>
+<footer class="site-footer">
+  <p><strong>AI Flight Log RTX 3060</strong> · Append-only, measurement-first LLM-inference flight log: Qwen3.8-Flash-Next IQ3_XXS (42.9 GB MoE) on a 12 GB ASUS RTX 3060 (Ampere GA106, sm_86), Strata 0.1.54 on Windows.</p>
+  <p>Author: <a href="https://github.com/ildargiv">Ildar Gaisin</a> ·
+     Source: <a href="https://github.com/ildargiv/rtx3060-strata-tuning">GitHub repo</a> ·
+     License: <a href="https://github.com/ildargiv/rtx3060-strata-tuning/blob/main/LICENSE">MIT</a> ·
+     Raw data: <a href="https://github.com/ildargiv/rtx3060-strata-tuning/tree/main/results">results</a> · <a href="https://github.com/ildargiv/rtx3060-strata-tuning/tree/main/logs">logs</a> · <a href="https://github.com/ildargiv/rtx3060-strata-tuning/tree/main/configs">configs</a> ·
+     <a href="../data/feed.jsonl">feed.jsonl</a></p>
+  <p>English-only · measured numbers preserved · append-only · <strong>last updated 2026-12-02</strong> · last journal entry 2026-12-02 (No. 012); last correction 2026-11-29 (No. 010) ·
+     <a href="../seo.html">SEO/GEO</a> · <a href="../llms.txt">llms.txt</a> · <a href="../sitemap.xml">sitemap</a></p>
+</footer>
+</body>
+</html>

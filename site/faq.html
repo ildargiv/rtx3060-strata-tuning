@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FAQ — RTX 3060 12 GB LLM inference</title>
+<meta name="description" content="Answers: can 12 GB RTX 3060 run a 42.9 GB model? route prior? expert cache size? unlock? GEMM TF/s? engine vs client? feed schema? reproduce?">
+<meta name="keywords" content="RTX 3060 12GB LLM inference, ASUS RTX 3060 12GB, Ampere GA106, sm_86, Qwen3.8-Flash-Next IQ3_XXS, 42.9GB MoE model on 12GB VRAM, Mixture-of-Experts, expert cache, Strata engine, Strata 0.1.54, STRATA_ROUTE_PRIOR, prefill 7168, kv q4_0, kv-resident 32768, 262144 context, speculative decoding, MTP drafter, GA106 in-RAM UEFI unlock, GEMM TF/s FP16, Windows 10 LLM inference, PCIe Gen3 x16, Ryzen 7 5700G, 170 W power limit, append-only flight log, engine class, client class, GPU inference 12GB VRAM, consumer GPU LLM">
+<meta name="author" content="Ildar Gaisin">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+<meta name="theme-color" content="#0b3d91">
+<meta name="color-scheme" content="light dark">
+<meta name="generator" content="build_site.py">
+<link rel="canonical" href="https://ildargiv.github.io/rtx3060-strata-tuning/faq.html">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="alternate" type="application/feed+json" title="Flight-log JSONL feed" href="data/feed.jsonl">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AI Flight Log RTX 3060">
+<meta property="og:title" content="FAQ — RTX 3060 12 GB LLM inference">
+<meta property="og:description" content="Answers: can 12 GB RTX 3060 run a 42.9 GB model? route prior? expert cache size? unlock? GEMM TF/s? engine vs client? feed schema? reproduce?">
+<meta property="og:url" content="https://ildargiv.github.io/rtx3060-strata-tuning/faq.html">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="FAQ — RTX 3060 12 GB LLM inference">
+<meta name="twitter:description" content="Answers: can 12 GB RTX 3060 run a 42.9 GB model? route prior? expert cache size? unlock? GEMM TF/s? engine vs client? feed schema? reproduce?">
+
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is AI Flight Log — RTX 3060 12 GB?", "acceptedAnswer": {"@type": "Answer", "text": "An open, append-only, measurement-first flight log of LLM inference on a single 12 GB ASUS GeForce RTX 3060 (Ampere GA106, sm_86). It records dated benchmarks of Qwen3.8-Flash-Next IQ3_XXS (42.9 GB of experts) on the Strata engine under Windows, plus a non-anchor UEFI unlock and a memory-overclock spot check, with raw evidence and a machine-readable feed. MIT licensed. Maintainer: ildargiv."}}, {"@type": "Question", "name": "Can a 12 GB RTX 3060 run a 42.9 GB model?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. The model streams from system RAM; 12 GB of VRAM holds the expert cache, KV streaming, attention weights, and the MTP drafter. Full 262,144 context works with --kv q4_0 --kv-resident 32768 on Strata 0.1.54 / Windows 10."}}, {"@type": "Question", "name": "What is the single best setting?", "acceptedAnswer": {"@type": "Answer", "text": "STRATA_ROUTE_PRIOR=1.5 (an environment variable, not a launch argument). Decode 44.2 → 61.0 tok/s (+38%), expert hit 61.6% → 91.6%, PCIe misses 6.3% → 1.0%. It is evidenced by the engine's own cache lines, not by the launch arguments. Strata documents a quality risk on long agentic runs; that was not evaluated here."}}, {"@type": "Question", "name": "What is the expert cache, and how big is it on 12 GB?", "acceptedAnswer": {"@type": "Answer", "text": "A VRAM cache of MoE experts (--expert-cache auto). Measured sizes: 2,204 slots / 3.62 GiB and 2,232 / 3.67 GiB at 131,072 context with reserve 1200; 2,089 / 3.43 GiB at 262,144 context with reserve 1200; 1,887 / 3.10 GiB at 262,144 with reserve 1536. Slot count is a function of context and VRAM reserve, not a constant of the card."}}, {"@type": "Question", "name": "Which GPU driver and OS?", "acceptedAnswer": {"@type": "Answer", "text": "NVIDIA driver 616.92 on Windows 10 Pro 19045, Secure Boot off. The engine bundles a CUDA 13 runtime. All measurements are on PCIe Gen3 x16; the board and card are 4.0-capable, but Gen4 was not tested here."}}, {"@type": "Question", "name": "Which model and quantization?", "acceptedAnswer": {"@type": "Answer", "text": "Qwen3.8-Flash-Next GSQ-RCO IQ3_XXS, GGUF, 2 shards, 42.9 GB of experts, pack iq3_xxs, MTP draft layer 820 MiB, context 262,144, --kv q4_0 --kv-resident 32768."}}, {"@type": "Question", "name": "What does \"engine class\" vs \"client class\" mean?", "acceptedAnswer": {"@type": "Answer", "text": "engine = engine-internal timings from the log line prompt … = … reused + … read … (X tok/s), … generated … (Y tok/s). client = TTFT + tok/s over HTTP/SSE. Never mixed; client prefill < engine prefill. See RULES.md #6 and GLOSSARY.md."}}, {"@type": "Question", "name": "Why were the early decode numbers wrong?", "acceptedAnswer": {"@type": "Answer", "text": "The first harness measured decode by the time to the first SSE chunk; the server emits text in waves, producing 103.3 / 128.6 tok/s instead of 47.8 / 45.5 from the engine log. The wrong files are kept in results/methodology-failures/ on purpose (entry 001 and 005)."}}, {"@type": "Question", "name": "What is a \"flight log\" / \"append-only\"?", "acceptedAnswer": {"@type": "Answer", "text": "Dated entries, never renumbered; a failed measurement has equal rank; nothing published without raw data; corrections are new correction entries, never silent edits. journal/feed.jsonl mirrors entries for machines. See RULES.md."}}, {"@type": "Question", "name": "What is the anchor line?", "acceptedAnswer": {"@type": "Answer", "text": "One ASUS RTX 3060 12 GB · Qwen3.8-Flash-Next IQ3_XXS · 262,144 · --kv q4_0 --kv-resident 32768 · Strata 0.1.54 (Windows), re-measured at each stable engine release; experiments are non-anchor. RULES.md #4."}}, {"@type": "Question", "name": "Does the unlock help?", "acceptedAnswer": {"@type": "Answer", "text": "At the hardware level, yes: unlocked GEMM reached 48.66 / 48.64 / 48.77 TF/s FP16-acc (25.0–25.4 TF/GHz, power-capped), the full GA106 tensor ceiling. In Strata this showed as prefill +6.8 / +8.9 / +8.7 / +7.6% over the locked baseline. Decode stayed within noise and is bound by the CPU/RAM expert pool and the 170 W cap. The state is volatile in RAM and does not survive power-off."}}, {"@type": "Question", "name": "Is the unlock safe / permanent?", "acceptedAnswer": {"@type": "Answer", "text": "It is a pre-boot, in-RAM transaction: nothing is written to the card's flash, and the state is lost on a full power-off or reinitialization. It is not a permanent modification. The journal records the gate refusals and the one clean session (RUN10) in entry 006."}}, {"@type": "Question", "name": "Why is locked-state GEMM not measured?", "acceptedAnswer": {"@type": "Answer", "text": "The card was unlocked before a locked GEMM baseline was taken, and the state does not survive power-off. It is recorded as a gap, not estimated. The next full power-off is the clean opportunity."}}, {"@type": "Question", "name": "What about the 80–90 tok/s decode seen under Linux?", "acceptedAnswer": {"@type": "Answer", "text": "It was observed once, unlocked, but logs were not collected. It is not a measured result and is not in any table."}}, {"@type": "Question", "name": "Is there a memory overclock result?", "acceptedAnswer": {"@type": "Answer", "text": "A small memory OC to 7464 MHz (from 7301 MHz) overlapped the two largest unlocked sweep sizes, so their prefill gain contains both factors. Under decode load the card held a median 167 W of 170 W over 45 min (1,318 samples, 73 °C, SM 1957 MHz, reason bit 0x4 in 871/1,318 samples)."}}, {"@type": "Question", "name": "Can I reproduce it?", "acceptedAnswer": {"@type": "Answer", "text": "Use configs/strata-agent.json (baseline) or configs/strata-fast.json (fast), the anchor above, and scripts/bench_sweep.py; read decode/prefill from the engine log. Raw results/, configs/, scripts/ are provided; no secrets; host paths are placeholders; measured numbers are authoritative."}}, {"@type": "Question", "name": "How do I add an entry?", "acceptedAnswer": {"@type": "Answer", "text": "Follow RULES.md + TEMPLATE.md; capture raw first; never invent; write not measured; a failure needs how to recognize + what to do instead + a class; append-only; add a feed.jsonl line; English. README.md → Contributing."}}, {"@type": "Question", "name": "Is there machine-readable data?", "acceptedAnswer": {"@type": "Answer", "text": "journal/feed.jsonl; results/raw/.json; site data/feed.jsonl; sitemap.xml; llms.txt; JSON-LD. See SEO.md."}}, {"@type": "Question", "name": "What license?", "acceptedAnswer": {"@type": "Answer", "text": "MIT © 2026 Ildar Gaisin."}}, {"@type": "Question", "name": "Where are the V100 versions?", "acceptedAnswer": {"@type": "Answer", "text": "Sibling ai-flight-log-v100 (32 GB) and ai-flight-log-v100-16gb (16 GB). Same maintainer, different architecture and memory size; numbers are never merged into one series. Fleet lineage in README.md."}}, {"@type": "Question", "name": "What's new / last updated?", "acceptedAnswer": {"@type": "Answer", "text": "See journal/README.md, journal/feed.jsonl, entries. Last updated 2026-12-02; last entry 008 (a correction to 002 and 004 that changes no measured number)."}}]}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://ildargiv.github.io/rtx3060-strata-tuning/"}, {"@type": "ListItem", "position": 2, "name": "FAQ", "item": "https://ildargiv.github.io/rtx3060-strata-tuning/faq.html"}]}</script>
+</head>
+<body class="">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <a class="brand" href="index.html">AI Flight Log RTX 3060</a>
+  <nav aria-label="Primary">
+    <a href="index.html" >Home</a>
+    <a href="journal/index.html" >Journal</a>
+    <a href="rules.html" >Rules</a>
+    <a href="glossary.html" >Glossary</a>
+    <a href="faq.html" aria-current="page">FAQ</a>
+    <a href="https://github.com/ildargiv/rtx3060-strata-tuning">GitHub</a>
+    <a href="data/feed.jsonl">JSONL feed</a>
+  </nav>
+</header>
+<main id="main">
+<h1 id="frequently-asked-questions">Frequently asked questions</h1>
+<p><strong>What is AI Flight Log — RTX 3060 12 GB?</strong>
+An open, append-only, measurement-first flight log of LLM inference on a single <strong>12 GB ASUS
+GeForce RTX 3060</strong> (Ampere GA106, <code>sm_86</code>). It records dated benchmarks of <strong>Qwen3.8-Flash-Next
+IQ3_XXS</strong> (42.9 GB of experts) on the <strong>Strata</strong> engine under Windows, plus a non-anchor UEFI unlock
+and a memory-overclock spot check, with raw evidence and a machine-readable feed. MIT licensed.
+Maintainer: <a href="https://github.com/ildargiv">ildargiv</a>.</p>
+<p><strong>Can a 12 GB RTX 3060 run a 42.9 GB model?</strong>
+Yes. The model streams from system RAM; 12 GB of VRAM holds the expert cache, KV streaming,
+attention weights, and the MTP drafter. Full <strong>262,144</strong> context works with <code>--kv q4_0
+--kv-resident 32768</code> on Strata 0.1.54 / Windows 10.</p>
+<p><strong>What is the single best setting?</strong>
+<code>STRATA_ROUTE_PRIOR=1.5</code> (an environment variable, not a launch argument). Decode <strong>44.2 → 61.0
+tok/s</strong> (+38%), expert hit <strong>61.6% → 91.6%</strong>, PCIe misses <strong>6.3% → 1.0%</strong>. It is evidenced by the
+engine's own cache lines, not by the launch arguments. Strata documents a quality risk on long
+agentic runs; that was <strong>not evaluated</strong> here.</p>
+<p><strong>What is the expert cache, and how big is it on 12 GB?</strong>
+A VRAM cache of MoE experts (<code>--expert-cache auto</code>). Measured sizes: <strong>2,204 slots / 3.62 GiB</strong> and
+<strong>2,232 / 3.67 GiB</strong> at 131,072 context with reserve 1200; <strong>2,089 / 3.43 GiB</strong> at 262,144 context
+with reserve 1200; <strong>1,887 / 3.10 GiB</strong> at 262,144 with reserve 1536. Slot count is a function of
+context <strong>and</strong> VRAM reserve, not a constant of the card.</p>
+<p><strong>Which GPU driver and OS?</strong>
+NVIDIA driver <strong>616.92</strong> on <strong>Windows 10 Pro 19045</strong>, Secure Boot off. The engine bundles a CUDA 13
+runtime. All measurements are on PCIe <strong>Gen3 x16</strong>; the board and card are 4.0-capable, but Gen4 was
+not tested here.</p>
+<p><strong>Which model and quantization?</strong>
+Qwen3.8-Flash-Next GSQ-RCO <strong>IQ3_XXS</strong>, GGUF, 2 shards, <strong>42.9 GB</strong> of experts, pack <code>iq3_xxs</code>,
+MTP draft layer 820 MiB, context <strong>262,144</strong>, <code>--kv q4_0 --kv-resident 32768</code>.</p>
+<p><strong>What does "engine class" vs "client class" mean?</strong>
+<code>engine</code> = engine-internal timings from the log line <code>prompt … = … reused + … read … (X tok/s), …
+generated … (Y tok/s)</code>. <code>client</code> = TTFT + tok/s over HTTP/SSE. Never mixed; client prefill &lt; engine
+prefill. See <code>RULES.md</code> #6 and <code>GLOSSARY.md</code>.</p>
+<p><strong>Why were the early decode numbers wrong?</strong>
+The first harness measured decode by the time to the first SSE chunk; the server emits text in
+waves, producing <strong>103.3 / 128.6 tok/s</strong> instead of <strong>47.8 / 45.5</strong> from the engine log. The wrong
+files are kept in <code>results/methodology-failures/</code> on purpose (entry 001 and 005).</p>
+<p><strong>What is a "flight log" / "append-only"?</strong>
+Dated entries, never renumbered; a failed measurement has equal rank; nothing published without raw
+data; corrections are <strong>new</strong> <code>correction</code> entries, never silent edits. <code>journal/feed.jsonl</code> mirrors
+entries for machines. See <code>RULES.md</code>.</p>
+<p><strong>What is the anchor line?</strong>
+One ASUS RTX 3060 12 GB · Qwen3.8-Flash-Next IQ3_XXS · 262,144 · <code>--kv q4_0 --kv-resident 32768</code> ·
+Strata 0.1.54 (Windows), re-measured at each stable engine release; experiments are non-anchor.
+<code>RULES.md</code> #4.</p>
+<p><strong>Does the unlock help?</strong>
+At the hardware level, yes: unlocked GEMM reached <strong>48.66 / 48.64 / 48.77 TF/s</strong> FP16-acc
+(25.0–25.4 TF/GHz, power-capped), the full GA106 tensor ceiling. In Strata this showed as prefill
+<strong>+6.8 / +8.9 / +8.7 / +7.6%</strong> over the locked baseline. Decode stayed within noise and is bound by
+the CPU/RAM expert pool and the 170 W cap. The state is <strong>volatile in RAM</strong> and does not survive
+power-off.</p>
+<p><strong>Is the unlock safe / permanent?</strong>
+It is a pre-boot, in-RAM transaction: nothing is written to the card's flash, and the state is lost
+on a full power-off or reinitialization. It is <strong>not</strong> a permanent modification. The journal records
+the gate refusals and the one clean session (RUN10) in entry 006.</p>
+<p><strong>Why is locked-state GEMM <code>not measured</code>?</strong>
+The card was unlocked before a locked GEMM baseline was taken, and the state does not survive
+power-off. It is recorded as a gap, not estimated. The next full power-off is the clean opportunity.</p>
+<p><strong>What about the 80–90 tok/s decode seen under Linux?</strong>
+It was observed once, unlocked, but logs were not collected. It is not a measured result and is not
+in any table.</p>
+<p><strong>Is there a memory overclock result?</strong>
+A small memory OC to <strong>7464 MHz</strong> (from 7301 MHz) overlapped the two largest unlocked sweep sizes,
+so their prefill gain contains both factors. Under decode load the card held a median <strong>167 W of
+170 W</strong> over 45 min (1,318 samples, 73 °C, SM 1957 MHz, reason bit <code>0x4</code> in 871/1,318 samples).</p>
+<p><strong>Can I reproduce it?</strong>
+Use <code>configs/strata-agent.json</code> (baseline) or <code>configs/strata-fast.json</code> (fast), the anchor above,
+and <code>scripts/bench_sweep.py</code>; read decode/prefill from the engine log. Raw <code>results/</code>, <code>configs/</code>,
+<code>scripts/</code> are provided; no secrets; host paths are placeholders; measured numbers are authoritative.</p>
+<p><strong>How do I add an entry?</strong>
+Follow <code>RULES.md</code> + <code>TEMPLATE.md</code>; capture raw first; never invent; write <code>not measured</code>; a failure
+needs <em>how to recognize</em> + <em>what to do instead</em> + a <code>class</code>; append-only; add a <code>feed.jsonl</code> line;
+English. <code>README.md</code> → Contributing.</p>
+<p><strong>Is there machine-readable data?</strong>
+<code>journal/feed.jsonl</code>; <code>results/raw/*.json</code>; site <code>data/feed.jsonl</code>; <code>sitemap.xml</code>; <code>llms.txt</code>;
+JSON-LD. See <code>SEO.md</code>.</p>
+<p><strong>What license?</strong>
+<a href="https://github.com/ildargiv/rtx3060-strata-tuning/blob/main/LICENSE">MIT</a> © 2026 Ildar Gaisin.</p>
+<p><strong>Where are the V100 versions?</strong>
+Sibling <a href="https://github.com/ildargiv/ai-flight-log-v100"><code>ai-flight-log-v100</code></a> (32 GB) and
+<a href="https://github.com/ildargiv/ai-flight-log-v100-16gb"><code>ai-flight-log-v100-16gb</code></a> (16 GB). Same
+maintainer, different architecture and memory size; numbers are never merged into one series. Fleet
+lineage in <code>README.md</code>.</p>
+<p><strong>What's new / last updated?</strong>
+See <code>journal/README.md</code>, <code>journal/feed.jsonl</code>, entries. <strong>Last updated 2026-12-02; last entry 008</strong>
+(a correction to 002 and 004 that changes no measured number).</p>
+</main>
+<footer class="site-footer">
+  <p><strong>AI Flight Log RTX 3060</strong> · Append-only, measurement-first LLM-inference flight log: Qwen3.8-Flash-Next IQ3_XXS (42.9 GB MoE) on a 12 GB ASUS RTX 3060 (Ampere GA106, sm_86), Strata 0.1.54 on Windows.</p>
+  <p>Author: <a href="https://github.com/ildargiv">Ildar Gaisin</a> ·
+     Source: <a href="https://github.com/ildargiv/rtx3060-strata-tuning">GitHub repo</a> ·
+     License: <a href="https://github.com/ildargiv/rtx3060-strata-tuning/blob/main/LICENSE">MIT</a> ·
+     Raw data: <a href="https://github.com/ildargiv/rtx3060-strata-tuning/tree/main/results">results</a> · <a href="https://github.com/ildargiv/rtx3060-strata-tuning/tree/main/logs">logs</a> · <a href="https://github.com/ildargiv/rtx3060-strata-tuning/tree/main/configs">configs</a> ·
+     <a href="data/feed.jsonl">feed.jsonl</a></p>
+  <p>English-only · measured numbers preserved · append-only · <strong>last updated 2026-12-02</strong> · last journal entry 2026-12-02 (No. 012); last correction 2026-11-29 (No. 010) ·
+     <a href="seo.html">SEO/GEO</a> · <a href="llms.txt">llms.txt</a> · <a href="sitemap.xml">sitemap</a></p>
+</footer>
+</body>
+</html>
