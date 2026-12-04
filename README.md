@@ -379,6 +379,16 @@ Full README + FAQ translations: [Espa├▒ol](translations/es/README.md) ┬╖
 [рд╣рд┐рдиреНрджреА](translations/hi/README.md) ┬╖ [╪з┘Д╪╣╪▒╪и┘К╪й](translations/ar/README.md) ┬╖
 [╨а╤Г╤Б╤Б╨║╨╕╨╣](translations/ru/README.md). English is canonical; numbers are identical in every language.
 
+## Quality tests (model capability)
+
+Want to see how different models/quants behave on this GPU beyond tok/s?
+Run reproducible smoke tests from [ai-model-tests](https://github.com/ildargiv/ai-model-tests) and publish your result.
+
+- Tests & scoring: https://ildargiv.github.io/ai-model-tests/
+- Where to put results in this repo: [quality-tests/](quality-tests/)
+- How to submit: open a PR with your run folder (or an Issue with 
+un.md + artifacts)
+
 ## Contributing / adding an entry
 
 1. Read [`RULES.md`](RULES.md) and copy [`TEMPLATE.md`](TEMPLATE.md).
