@@ -1,0 +1,93 @@
+{
+  "entry": "010",
+  "date": "2026-12-04",
+  "engine": "Basalt 0.6.2 sm_86 fork",
+  "model": "Qwen4-35B-A3B UD-Q4_K_M-MTP 33.65 GiB",
+  "kv": "int8",
+  "ram_reserve_mib": 512,
+  "n": 1,
+  "rows": [
+    {
+      "spec": 0,
+      "conv": 43.9,
+      "struct": 51.9,
+      "prose": 51.5,
+      "pp16384_engine": 2165
+    },
+    {
+      "spec": 1,
+      "conv": 48.5,
+      "struct": 53.7,
+      "prose": 51.8,
+      "pp16384_engine": 2197
+    },
+    {
+      "spec": 2,
+      "conv": 56.1,
+      "struct": 83.6,
+      "prose": 61.3,
+      "pp16384_engine": 2183,
+      "accept_pct": {
+        "conv": 75.6,
+        "struct": 87.6,
+        "prose": 70.9
+      },
+      "draft_len": {
+        "conv": 1.06,
+        "struct": 1.65,
+        "prose": 0.93
+      }
+    },
+    {
+      "spec": 3,
+      "conv": 54.2,
+      "struct": 84.7,
+      "prose": 61.0,
+      "pp16384_engine": 2184,
+      "accept_pct": {
+        "conv": 73.1,
+        "struct": 86.1,
+        "prose": 69.5
+      },
+      "draft_len": {
+        "conv": 1.26,
+        "struct": 2.26,
+        "prose": 1.3
+      }
+    },
+    {
+      "spec": 4,
+      "conv": 32.3,
+      "struct": 79.2,
+      "prose": 57.6,
+      "pp16384_engine": 2186,
+      "accept_pct": {
+        "conv": 72.3,
+        "struct": 81.1,
+        "prose": 67.4
+      },
+      "draft_len": {
+        "conv": 1.37,
+        "struct": 2.72,
+        "prose": 1.19
+      }
+    },
+    {
+      "spec": 8,
+      "conv": 57.3,
+      "struct": 79.2,
+      "prose": 59.0,
+      "pp16384_engine": 2176,
+      "accept_pct": {
+        "conv": 74.7,
+        "struct": 84.7,
+        "prose": 68.1
+      },
+      "draft_len": {
+        "conv": 1.35,
+        "struct": 2.27,
+        "prose": 1.15
+      }
+    }
+  ]
+}

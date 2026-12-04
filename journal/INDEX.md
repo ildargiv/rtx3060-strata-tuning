@@ -15,3 +15,4 @@ Append-only; corrections are new entries (see [No. 008](entries/008.md)). Anchor
 | [007](entries/007.md) | 2026-10-31 | mixed | false | 0.1.54 (RUN10) | Unlocked GEMM 48.66–48.77 TF/s; Strata prefill +6.8–8.9%; decode noise. |
 | [008](entries/008.md) | 2026-12-02 | correction | false | n/a | Corrects 002 slot attribution and 004 prefill cell; no number changed. |
 | [009](entries/009.md) | 2026-12-04 | mixed | false | Basalt 0.6.2 (sm_86) | Qwen4-35B-A3B Q4_K_M on 1x3060: 43.9-51.9 decode, 1177/2165 prefill tok/s; 39% VRAM / 61% RAM / 0% SSD; MTP built, not measured. |
+| [010](entries/010.md) | 2026-12-04 | mixed | false | Basalt 0.6.2 (sm_86) | MTP spec sweep: spec 2 best (56.1 / 83.6 / 61.3 tok/s); spec 4 hurts conv (32.3); pp16384 2183. |
