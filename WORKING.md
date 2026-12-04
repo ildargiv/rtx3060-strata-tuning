@@ -163,3 +163,46 @@ before any unlock.
   (No. 003).
 - Slot counts compared across different `--vram-reserve-mib` values (No. 002 / No. 008).
 - A claimed unlock effect from a Windows session with refused boots in between (No. 006).
+
+
+---
+
+## Basalt / Qwen4-35B-A3B UD-Q4_K_M (Windows)
+
+Evidence: [009](journal/entries/009.md), [010](journal/entries/010.md), raw:
+[`results/raw/bench-basalt-qwen4-3060.json`](results/raw/bench-basalt-qwen4-3060.json),
+[`results/raw/bench-basalt-qwen4-3060-mtp-sweep.json`](results/raw/bench-basalt-qwen4-3060-mtp-sweep.json).
+
+Conditions: 1x RTX 3060 12 GB (sm_86, 170 W), Xeon E5-2673 v3 (12C/24T, AVX2, no AVX-512),
+32 GB DDR4, Windows 10 19045, driver 616.92, CUDA 13.4. Engine: Basalt 0.6.2 (sm_86 fork
+`giocom/basalt-3060X2@6b354c3`). Model: `unsloth/Qwen4-35B-A3B-GGUF` `UD-Q4_K_M` -> `.basalt`
+33.37 GiB (MTP pack 33.65 GiB).
+
+### Run (recommended)
+
+```bat
+bin\basalt.exe serve ^
+  --model C:\Basalt\models\Qwen4-35B-A3B-UD-Q4_K_M-MTP.basalt ^
+  --config configs\one-3060-32gb-mtp.json
+```
+
+Key config (`configs/one-3060-32gb-mtp.json`): `max_context 32768`, `kv_cache K8V8`,
+`speculative.speculative_decode 2`, `ram_expert_budget_mib 21000`, `ram_expert_reserve_mib 512`,
+`gpu_expert_cache_mib 2048`.
+
+### Measured (engine class, basalt-bench, n=1)
+
+| Config | conv tok/s | struct tok/s | prose tok/s | prefill 16K tok/s |
+| --- | ---: | ---: | ---: | ---: |
+| spec 0 (baseline) | 43.9 | 51.9 | 51.5 | 2165 (engine) / 1920 (wall) |
+| **spec 2 (MTP, sweet spot)** | **56.1** | **83.6** | **61.3** | **2183 / 2005** |
+| spec 4 (over-drafts conv) | 32.3 | 66.4 | 52.7 | 2186 / 2021 |
+
+Expert placement: 39% VRAM / 61% RAM / 0% SSD. MTP acceptance (spec 2): conv 75.3%, struct 87.8%, prose 75.7%.
+
+### Limits / notes
+
+- 32K prefill hit RAM guard on 32 GB host (`need ~3402 MiB > 3072 MiB guard`); 16K is the safe measured point.
+- `spec 4` over-drafts conversation (32.3 tok/s, worse than baseline). Do not assume higher spec = better.
+- Numbers are n=1 per fixture ? observations, not a noise-characterized claim.
+- Full pack/repro: https://github.com/ildargiv/basalt-3060-12gb

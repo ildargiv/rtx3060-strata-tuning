@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>No. 009 · 2026-12-04 · engine Basalt 0.6.2 · Qwen4-35B-A3B Q4_K_M on one RTX 3060: cross-engine baseline (non-anchor)</title>
+<meta name="description" content="No. 009 · 2026-12-04 · engine Basalt 0.6.2 · Qwen4-35B-A3B Q4KM on one RTX 3060: cross-engine baseline non-anchor Conditions: NVIDIA RTX 3060 12 GB GA106, …">
+<meta name="keywords" content="RTX 3060 12GB LLM inference, ASUS RTX 3060 12GB, Ampere GA106, sm_86, Qwen4-35B-A3B, Basalt inference engine, Qwen3.8-Flash-Next IQ3_XXS, 42.9GB MoE model on 12GB VRAM, Mixture-of-Experts, expert cache, Strata engine, Strata 0.1.54, STRATA_ROUTE_PRIOR, prefill 7168, kv q4_0, kv-resident 32768, 262144 context, speculative decoding, MTP drafter, GA106 in-RAM UEFI unlock, GEMM TF/s FP16, Windows 10 LLM inference, PCIe Gen3 x16, Ryzen 7 5700G, 170 W power limit, append-only flight log, engine class, client class, GPU inference 12GB VRAM, consumer GPU LLM">
+<meta name="author" content="Ildar Gaisin">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+<meta name="theme-color" content="#0b3d91">
+<meta name="color-scheme" content="light dark">
+<meta name="generator" content="build_site.py">
+<link rel="canonical" href="https://ildargiv.github.io/rtx3060-strata-tuning/journal/009.html">
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="alternate" type="application/feed+json" title="Flight-log JSONL feed" href="../data/feed.jsonl">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="AI Flight Log RTX 3060">
+<meta property="og:title" content="No. 009 · 2026-12-04 · engine Basalt 0.6.2 · Qwen4-35B-A3B Q4_K_M on one RTX 3060: cross-engine baseline (non-anchor)">
+<meta property="og:description" content="No. 009 · 2026-12-04 · engine Basalt 0.6.2 · Qwen4-35B-A3B Q4KM on one RTX 3060: cross-engine baseline non-anchor Conditions: NVIDIA RTX 3060 12 GB GA106, …">
+<meta property="og:url" content="https://ildargiv.github.io/rtx3060-strata-tuning/journal/009.html">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="No. 009 · 2026-12-04 · engine Basalt 0.6.2 · Qwen4-35B-A3B Q4_K_M on one RTX 3060: cross-engine baseline (non-anchor)">
+<meta name="twitter:description" content="No. 009 · 2026-12-04 · engine Basalt 0.6.2 · Qwen4-35B-A3B Q4KM on one RTX 3060: cross-engine baseline non-anchor Conditions: NVIDIA RTX 3060 12 GB GA106, …">
+
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "No. 009 · 2026-12-04 · engine Basalt 0.6.2 · Qwen4-35B-A3B Q4_K_M on one RTX 3060: cross-engine baseline (non-anchor)", "name": "No. 009 · 2026-12-04 · engine Basalt 0.6.2 · Qwen4-35B-A3B Q4_K_M on one RTX 3060: cross-engine baseline (non-anchor)", "datePublished": "2026-12-04", "dateModified": "2026-12-04", "inLanguage": "en", "author": {"@id": "https://ildargiv.github.io/rtx3060-strata-tuning/#org"}, "publisher": {"@id": "https://ildargiv.github.io/rtx3060-strata-tuning/#org"}, "isPartOf": {"@id": "https://ildargiv.github.io/rtx3060-strata-tuning/#dataset"}, "license": "https://github.com/ildargiv/rtx3060-strata-tuning/blob/main/LICENSE", "url": "https://ildargiv.github.io/rtx3060-strata-tuning/journal/009.html", "isBasedOn": "https://github.com/ildargiv/rtx3060-strata-tuning/blob/main/journal/entries/009.md", "keywords": ["RTX 3060 12GB LLM inference", "ASUS RTX 3060 12GB", "Ampere GA106", "sm_86", "Qwen4-35B-A3B", "Basalt inference engine", "Qwen3.8-Flash-Next IQ3_XXS", "42.9GB MoE model on 12GB VRAM", "Mixture-of-Experts", "expert cache", "Strata engine", "Strata 0.1.54", "STRATA_ROUTE_PRIOR", "prefill 7168", "kv q4_0", "kv-resident 32768", "262144 context", "speculative decoding", "MTP drafter", "GA106 in-RAM UEFI unlock", "GEMM TF/s FP16", "Windows 10 LLM inference", "PCIe Gen3 x16", "Ryzen 7 5700G", "170 W power limit", "append-only flight log", "engine class", "client class", "GPU inference 12GB VRAM", "consumer GPU LLM"], "articleSection": "Flight log"}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://ildargiv.github.io/rtx3060-strata-tuning/"}, {"@type": "ListItem", "position": 2, "name": "Journal", "item": "https://ildargiv.github.io/rtx3060-strata-tuning/journal/index.html"}, {"@type": "ListItem", "position": 3, "name": "No. 009", "item": "https://ildargiv.github.io/rtx3060-strata-tuning/journal/009.html"}]}</script>
+</head>
+<body class="">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <a class="brand" href="../index.html">AI Flight Log RTX 3060</a>
+  <nav aria-label="Primary">
+    <a href="../index.html" >Home</a>
+    <a href="../journal/index.html" aria-current="page">Journal</a>
+    <a href="../rules.html" >Rules</a>
+    <a href="../glossary.html" >Glossary</a>
+    <a href="../faq.html" >FAQ</a>
+    <a href="https://github.com/ildargiv/rtx3060-strata-tuning">GitHub</a>
+    <a href="../data/feed.jsonl">JSONL feed</a>
+  </nav>
+</header>
+<main id="main">
+<h2 id="no-009-2026-12-04-engine-basalt-062-qwen4-35b-a3b-q4_k_m-on-one-rtx-3060-cross-engine-baseline-non-anchor">No. 009 · 2026-12-04 · engine Basalt 0.6.2 · Qwen4-35B-A3B Q4_K_M on one RTX 3060: cross-engine baseline (non-anchor)</h2>
+<p><strong>Conditions:</strong> NVIDIA RTX 3060 12 GB (GA106, <code>sm_86</code>, 170 W limit, 187 W max), driver 616.92,
+CUDA driver 13.4, Windows 10 19045, idle desktop. <strong>Different host from the anchor:</strong> Intel Xeon
+E5-2673 v3 (12C/24T, AVX2, <strong>no AVX-512</strong>) and 32 GB DDR4, not the Ryzen 7 5700G / 64 GB of entries
+001-008. Different engine, model and quant as well: these numbers are <strong>not</strong> comparable to the
+Strata anchor and are not part of that series.</p>
+<p><strong>Config:</strong> Basalt 0.6.2, self-built <code>sm_86</code> fork
+(<a href="https://github.com/ildargiv/basalt-3060-12gb">basalt-3060-12gb</a>), <code>--spec 0 --kv int8</code>, run A
+<code>--ram-reserve-mib 512</code>, run B <code>--ram-reserve-mib 1024</code>. Pack <code>Qwen4-35B-A3B-UD-Q4_K_M.basalt</code>,
+33.37 GiB, 12 sections, converted from the unsloth <code>UD-Q4_K_M</code> GGUF. Engine placement: experts
+<strong>VRAM 7.4 GiB (39%) / RAM 11.4 GiB (61%) / file 0.0 GiB (0%)</strong>.</p>
+<h3 id="what-worked">What worked</h3>
+<ul>
+<li><strong>Decode conv 43.9 tok/s</strong>, 1048 tokens, n=1 (run A, idle host) — <code>results/raw/bench-basalt-qwen4-3060.json</code>, run A.</li>
+<li><strong>Prefill 4191 t: 1176.6 tok/s engine / 1092.7 wall</strong>, 0 reused (run A).</li>
+<li><strong>Decode struct 51.9 tok/s</strong> (7230 t) and <strong>prose 51.5 tok/s</strong> (1200 t), n=1, under-traffic (run B).</li>
+<li><strong>Prefill 16676 t: 2165 tok/s engine / 1920 wall</strong> (run B).</li>
+<li><strong>0% of experts read from the SSD during decode</strong> at this size; the CPU expert pool and the GPU
+  split the work instead.</li>
+</ul>
+<h3 id="what-failed-class-config-operator-harness">What failed  (class: config | operator | harness)</h3>
+<ol>
+<li><strong>32K prefill aborted</strong> (class: <code>config</code>).
+   - <strong>How to recognize it:</strong> <code>ERR RAM low (1409 MiB free &lt; 1024 MiB guard)</code> on the <code>pp32768</code> arm.
+   - <strong>What to do instead:</strong> <code>--ram-reserve-mib 512</code> (or 256) or <code>--mmap-experts</code>; 16K prefill is
+     stable on a 32 GB host, 32K is borderline.</li>
+<li><strong><code>--spec 8</code> on a pack with no drafter</strong> (class: <code>operator</code>).
+   - <strong>How to recognize it:</strong> decode <strong>11.77 tok/s</strong> instead of ~44 (~3.7x slower), one verify
+     window per token.
+   - <strong>What to do instead:</strong> <code>--spec 0</code> for a baseline; use <code>--spec 4/8</code> only with a pack that
+     actually contains an MTP drafter.</li>
+<li><strong>conv 39.0 vs 43.9 tok/s in the same config</strong> (class: <code>harness</code>, <code>under-traffic</code>).
+   - <strong>How to recognize it:</strong> run B was measured during a 1.6 GB network download on the same host.
+   - <strong>What to do instead:</strong> measure on an idle host; run B decode cells are tagged <code>under-traffic</code>
+     and are not used for the comparison.</li>
+</ol>
+<h3 id="numbers-class-engine-n1-per-cell">Numbers (class: engine; n=1 per cell)</h3>
+<table>
+<thead>
+<tr>
+<th>arm</th>
+<th style="text-align: right;">prompt t</th>
+<th style="text-align: right;">reused</th>
+<th style="text-align: right;">prefill tok/s</th>
+<th style="text-align: right;">decode tok/s</th>
+<th>note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>conv A</td>
+<td style="text-align: right;">not measured</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">-</td>
+<td style="text-align: right;"><strong>43.9</strong></td>
+<td>idle, 1048 generated</td>
+</tr>
+<tr>
+<td>conv B</td>
+<td style="text-align: right;">not measured</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">-</td>
+<td style="text-align: right;">39.0</td>
+<td>under-traffic, 1176 generated</td>
+</tr>
+<tr>
+<td>struct B</td>
+<td style="text-align: right;">not measured</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">-</td>
+<td style="text-align: right;">51.9</td>
+<td>under-traffic, 7230 generated</td>
+</tr>
+<tr>
+<td>prose B</td>
+<td style="text-align: right;">not measured</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">-</td>
+<td style="text-align: right;">51.5</td>
+<td>under-traffic, 1200 generated</td>
+</tr>
+<tr>
+<td>pp4096 A</td>
+<td style="text-align: right;">4191</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;"><strong>1176.6</strong> (wall 1092.7)</td>
+<td style="text-align: right;">-</td>
+<td>idle</td>
+</tr>
+<tr>
+<td>pp16384 B</td>
+<td style="text-align: right;">16676</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;"><strong>2165</strong> (wall 1920)</td>
+<td style="text-align: right;">-</td>
+<td>under-traffic</td>
+</tr>
+<tr>
+<td>pp32768 B</td>
+<td style="text-align: right;">-</td>
+<td style="text-align: right;">-</td>
+<td style="text-align: right;">failed</td>
+<td style="text-align: right;">-</td>
+<td>RAM guard, failure 1</td>
+</tr>
+</tbody>
+</table>
+<h3 id="conclusion">Conclusion</h3>
+<p>On one 12 GB card with 32 GB of RAM and no AVX-512, a 35B-A3B Q4 pack decodes at <strong>44-52 tok/s</strong>
+with 39% of experts in VRAM, 61% in page-locked RAM and nothing streamed from the SSD. Rule 5
+applies: n=1 per fixture, so these are <strong>observations, not conclusions</strong>, and the 39.0 conv cell is
+<code>under-traffic</code>. MTP is <strong>not measured</strong> here: the drafter pack was built after these runs
+(15 sections, 33.654 GiB) and will be a separate entry. Next: n=4 repeats on an idle host, then
+<code>--spec 4</code> and <code>--spec 8</code> with the MTP pack.</p>
+<p>Links: <code>results/raw/bench-basalt-qwen4-3060.json</code>,
+<a href="https://github.com/ildargiv/basalt-3060-12gb">engine repo</a>,
+<a href="https://github.com/ildargiv/basalt-3060-12gb/releases/tag/v0.6.2-sm86-win64">Windows x64 release</a>.</p>
+</main>
+<footer class="site-footer">
+  <p><strong>AI Flight Log RTX 3060</strong> · Append-only, measurement-first LLM-inference flight log for different models on a 12 GB ASUS RTX 3060 (Ampere GA106, sm_86): Strata and Basalt tracks, raw evidence, failures included.</p>
+  <p>Author: <a href="https://github.com/ildargiv">Ildar Gaisin</a> ·
+     Source: <a href="https://github.com/ildargiv/rtx3060-strata-tuning">GitHub repo</a> ·
+     License: <a href="https://github.com/ildargiv/rtx3060-strata-tuning/blob/main/LICENSE">MIT</a> ·
+     Raw data: <a href="https://github.com/ildargiv/rtx3060-strata-tuning/tree/main/results">results</a> · <a href="https://github.com/ildargiv/rtx3060-strata-tuning/tree/main/logs">logs</a> · <a href="https://github.com/ildargiv/rtx3060-strata-tuning/tree/main/configs">configs</a> ·
+     <a href="../data/feed.jsonl">feed.jsonl</a></p>
+  <p>English-only · measured numbers preserved · append-only · <strong>last updated 2026-12-04</strong> · last journal entry 2026-12-02 (No. 012); last correction 2026-11-29 (No. 010) ·
+     <a href="../seo.html">SEO/GEO</a> · <a href="../llms.txt">llms.txt</a> · <a href="../sitemap.xml">sitemap</a></p>
+</footer>
+</body>
+</html>

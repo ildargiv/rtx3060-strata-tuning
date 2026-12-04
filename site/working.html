@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Working settings — RTX 3060 12 GB (copy-ready)</title>
 <meta name="description" content="Verified Strata configs for ASUS RTX 3060 12 GB: anchor 262K, route-prior fast config, prefill 7168, 131K variant, unlock notes. Every row backed by raw evidence.">
-<meta name="keywords" content="RTX 3060 12GB LLM inference, ASUS RTX 3060 12GB, Ampere GA106, sm_86, Qwen3.8-Flash-Next IQ3_XXS, 42.9GB MoE model on 12GB VRAM, Mixture-of-Experts, expert cache, Strata engine, Strata 0.1.54, STRATA_ROUTE_PRIOR, prefill 7168, kv q4_0, kv-resident 32768, 262144 context, speculative decoding, MTP drafter, GA106 in-RAM UEFI unlock, GEMM TF/s FP16, Windows 10 LLM inference, PCIe Gen3 x16, Ryzen 7 5700G, 170 W power limit, append-only flight log, engine class, client class, GPU inference 12GB VRAM, consumer GPU LLM">
+<meta name="keywords" content="RTX 3060 12GB LLM inference, ASUS RTX 3060 12GB, Ampere GA106, sm_86, Qwen4-35B-A3B, Basalt inference engine, Qwen3.8-Flash-Next IQ3_XXS, 42.9GB MoE model on 12GB VRAM, Mixture-of-Experts, expert cache, Strata engine, Strata 0.1.54, STRATA_ROUTE_PRIOR, prefill 7168, kv q4_0, kv-resident 32768, 262144 context, speculative decoding, MTP drafter, GA106 in-RAM UEFI unlock, GEMM TF/s FP16, Windows 10 LLM inference, PCIe Gen3 x16, Ryzen 7 5700G, 170 W power limit, append-only flight log, engine class, client class, GPU inference 12GB VRAM, consumer GPU LLM">
 <meta name="author" content="Ildar Gaisin">
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
 <meta name="theme-color" content="#0b3d91">
@@ -292,15 +292,75 @@ before any unlock.</p>
 <li>Slot counts compared across different <code>--vram-reserve-mib</code> values (No. 002 / No. 008).</li>
 <li>A claimed unlock effect from a Windows session with refused boots in between (No. 006).</li>
 </ul>
+<hr>
+<h2 id="basalt-qwen4-35b-a3b-ud-q4_k_m-windows">Basalt / Qwen4-35B-A3B UD-Q4_K_M (Windows)</h2>
+<p>Evidence: <a href="journal/009.html">009</a>, <a href="journal/010.html">010</a>, raw:
+<a href="https://github.com/ildargiv/rtx3060-strata-tuning/blob/main/results/raw/bench-basalt-qwen4-3060.json"><code>results/raw/bench-basalt-qwen4-3060.json</code></a>,
+<a href="https://github.com/ildargiv/rtx3060-strata-tuning/blob/main/results/raw/bench-basalt-qwen4-3060-mtp-sweep.json"><code>results/raw/bench-basalt-qwen4-3060-mtp-sweep.json</code></a>.</p>
+<p>Conditions: 1x RTX 3060 12 GB (sm_86, 170 W), Xeon E5-2673 v3 (12C/24T, AVX2, no AVX-512),
+32 GB DDR4, Windows 10 19045, driver 616.92, CUDA 13.4. Engine: Basalt 0.6.2 (sm_86 fork
+<code>giocom/basalt-3060X2@6b354c3</code>). Model: <code>unsloth/Qwen4-35B-A3B-GGUF</code> <code>UD-Q4_K_M</code> -&gt; <code>.basalt</code>
+33.37 GiB (MTP pack 33.65 GiB).</p>
+<h3 id="run-recommended">Run (recommended)</h3>
+<pre><code class="language-bat">bin\basalt.exe serve ^
+  --model C:\Basalt\models\Qwen4-35B-A3B-UD-Q4_K_M-MTP.basalt ^
+  --config configs\one-3060-32gb-mtp.json
+</code></pre>
+<p>Key config (<code>configs/one-3060-32gb-mtp.json</code>): <code>max_context 32768</code>, <code>kv_cache K8V8</code>,
+<code>speculative.speculative_decode 2</code>, <code>ram_expert_budget_mib 21000</code>, <code>ram_expert_reserve_mib 512</code>,
+<code>gpu_expert_cache_mib 2048</code>.</p>
+<h3 id="measured-engine-class-basalt-bench-n1">Measured (engine class, basalt-bench, n=1)</h3>
+<table>
+<thead>
+<tr>
+<th>Config</th>
+<th style="text-align: right;">conv tok/s</th>
+<th style="text-align: right;">struct tok/s</th>
+<th style="text-align: right;">prose tok/s</th>
+<th style="text-align: right;">prefill 16K tok/s</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>spec 0 (baseline)</td>
+<td style="text-align: right;">43.9</td>
+<td style="text-align: right;">51.9</td>
+<td style="text-align: right;">51.5</td>
+<td style="text-align: right;">2165 (engine) / 1920 (wall)</td>
+</tr>
+<tr>
+<td><strong>spec 2 (MTP, sweet spot)</strong></td>
+<td style="text-align: right;"><strong>56.1</strong></td>
+<td style="text-align: right;"><strong>83.6</strong></td>
+<td style="text-align: right;"><strong>61.3</strong></td>
+<td style="text-align: right;"><strong>2183 / 2005</strong></td>
+</tr>
+<tr>
+<td>spec 4 (over-drafts conv)</td>
+<td style="text-align: right;">32.3</td>
+<td style="text-align: right;">66.4</td>
+<td style="text-align: right;">52.7</td>
+<td style="text-align: right;">2186 / 2021</td>
+</tr>
+</tbody>
+</table>
+<p>Expert placement: 39% VRAM / 61% RAM / 0% SSD. MTP acceptance (spec 2): conv 75.3%, struct 87.8%, prose 75.7%.</p>
+<h3 id="limits-notes">Limits / notes</h3>
+<ul>
+<li>32K prefill hit RAM guard on 32 GB host (<code>need ~3402 MiB &gt; 3072 MiB guard</code>); 16K is the safe measured point.</li>
+<li><code>spec 4</code> over-drafts conversation (32.3 tok/s, worse than baseline). Do not assume higher spec = better.</li>
+<li>Numbers are n=1 per fixture ? observations, not a noise-characterized claim.</li>
+<li>Full pack/repro: https://github.com/ildargiv/basalt-3060-12gb</li>
+</ul>
 </main>
 <footer class="site-footer">
-  <p><strong>AI Flight Log RTX 3060</strong> · Append-only, measurement-first LLM-inference flight log: Qwen3.8-Flash-Next IQ3_XXS (42.9 GB MoE) on a 12 GB ASUS RTX 3060 (Ampere GA106, sm_86), Strata 0.1.54 on Windows.</p>
+  <p><strong>AI Flight Log RTX 3060</strong> · Append-only, measurement-first LLM-inference flight log for different models on a 12 GB ASUS RTX 3060 (Ampere GA106, sm_86): Strata and Basalt tracks, raw evidence, failures included.</p>
   <p>Author: <a href="https://github.com/ildargiv">Ildar Gaisin</a> ·
      Source: <a href="https://github.com/ildargiv/rtx3060-strata-tuning">GitHub repo</a> ·
      License: <a href="https://github.com/ildargiv/rtx3060-strata-tuning/blob/main/LICENSE">MIT</a> ·
      Raw data: <a href="https://github.com/ildargiv/rtx3060-strata-tuning/tree/main/results">results</a> · <a href="https://github.com/ildargiv/rtx3060-strata-tuning/tree/main/logs">logs</a> · <a href="https://github.com/ildargiv/rtx3060-strata-tuning/tree/main/configs">configs</a> ·
      <a href="data/feed.jsonl">feed.jsonl</a></p>
-  <p>English-only · measured numbers preserved · append-only · <strong>last updated 2026-12-02</strong> · last journal entry 2026-12-02 (No. 012); last correction 2026-11-29 (No. 010) ·
+  <p>English-only · measured numbers preserved · append-only · <strong>last updated 2026-12-04</strong> · last journal entry 2026-12-02 (No. 012); last correction 2026-11-29 (No. 010) ·
      <a href="seo.html">SEO/GEO</a> · <a href="llms.txt">llms.txt</a> · <a href="sitemap.xml">sitemap</a></p>
 </footer>
 </body>

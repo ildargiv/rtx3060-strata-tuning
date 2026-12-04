@@ -1,9 +1,11 @@
 # Flight log
 
-Index of dated entries. **Language policy:** English-only (US); entries, rules, template, and this
-index are English; quoted engine output is verbatim; raw logs may contain original-language
-fragments preserved as evidence. **Append-only** — corrections are new `correction` entries, see
-[`../RULES.md`](../RULES.md). Anchor line: see [`../README.md`](../README.md#anchor-configuration).
+Index of dated entries for the RTX 3060 12 GB flight log. This journal is **multi-model**: each
+entry belongs to a model/engine track (see [`../README.md#model-tracks`](../README.md#model-tracks)).
+**Language policy:** English-only (US); quoted engine output is verbatim; raw logs may contain
+original-language fragments preserved as evidence. **Append-only** ? corrections are new `correction`
+entries, see [`../RULES.md`](../RULES.md). Primary anchor: see
+[`../README.md`](../README.md#anchor-configuration).
 
 **Machine feed:** [`feed.jsonl`](feed.jsonl) (schema in `RULES.md` #7). **Compact index:**
 [`INDEX.md`](INDEX.md). **Raw runs:** [`../results/`](../results/). **Evidence:**

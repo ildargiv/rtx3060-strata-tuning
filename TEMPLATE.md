@@ -8,6 +8,7 @@ Append-only. Copy, fill every field, **never invent data** — write `not measur
 ## No. NNN · YYYY-MM-DD · engine X.Y.Z · <title: what and why was measured/tried>
 
 **Conditions:** <card, driver, link, temperature, power limit, what else is on the server>
+**Track:** <model + engine + quant + context + host; anchor or non-anchor>
 **Config:** <config file / key args; where the env value lives; placeholder paths>
 
 ### What worked

@@ -22,14 +22,15 @@ shape and `GLOSSARY.md` for terminology.
    `driver` = GPU driver; `config` = wrong settings. Classifying failures shows where the system
    breaks most often. (An entry may also carry topic `class` tags — see rule 7; failure class is
    separate.)
-4. **Anchor.** One comparison line, re-measured at every stable engine release:
+4. **Anchor.** Each model/engine track defines one comparison line, re-measured at every stable
+   engine release. The **primary anchor** for this repo is:
    **RTX 3060 12 GB (GA106, 170 W) + Qwen3.8-Flash-Next IQ3_XXS + 262,144 context +
    `--kv q4_0 --kv-resident 32768` + Strata 0.1.54 (Windows).** The **fast configuration** adds
    `STRATA_ROUTE_PRIOR=1.5`; Strata documents a quality risk for long agentic runs, so that risk is
-   tracked separately from the speed anchor and is **not evaluated here**. Experimental branches
-   (unlock, memory overclock, other toggles) are separate, **non-anchor** entries and do not move
-   the anchor. Comparisons with the V100 cards link to the sibling repos; never merge the two
-   series in one table.
+   tracked separately from the speed anchor and is **not evaluated here**. Additional tracks (other
+   models/engines) must state their own anchor line in the entry and in `WORKING.md`. Experimental
+   branches (unlock, memory overclock, other toggles) are separate, **non-anchor** entries and do
+   not move an anchor. Never merge different tracks/architectures in one table.
 5. **Noise.** Decode without **n=4 repeats on an idle server** is an observation, not a conclusion.
    Differences **< 3 tok/s** are recorded as **"within noise"**. Runs under agent traffic are
    tagged **`under-traffic`**.
@@ -69,13 +70,13 @@ shape and `GLOSSARY.md` for terminology.
     cache lines (hit rate 61.6% → 91.6%, PCIe misses 6.3% → 1.0%) — not by the launch arguments,
     where it does not appear. If a value cannot be shown in the config **and** in engine output,
     record it as `not measured`. Never claim a toggle works because it was typed somewhere.
-12. **Scope.** This log covers one **12 GB Ampere GA106** card on Windows. Volta results belong to
-    [`ai-flight-log-v100`](https://github.com/ildargiv/ai-flight-log-v100) (32 GB) and
-    [`ai-flight-log-v100-16gb`](https://github.com/ildargiv/ai-flight-log-v100-16gb) (16 GB);
-    the CMP 90HX line belongs to
-    [`cmp90hx-strata-tuning`](https://github.com/ildargiv/cmp90hx-strata-tuning). Do not present
-    numbers from different architectures, memory sizes, KV dtypes, or operating systems as one
-    series.
+12. **Scope.** This log covers **one 12 GB Ampere GA106 (RTX 3060 12 GB)** host. Different
+    models/engines are allowed as separate tracks, but numbers from different models, engines,
+    architectures, memory sizes, KV dtypes, or operating systems are never presented as one
+    series. Volta/Tesla results belong to
+    [`ai-flight-log-v100`](https://github.com/ildargiv/ai-flight-log-v100) and
+    [`ai-flight-log-v100-16gb`](https://github.com/ildargiv/ai-flight-log-v100-16gb); the CMP 90HX
+    line belongs to [`cmp90hx-strata-tuning`](https://github.com/ildargiv/cmp90hx-strata-tuning).
 13. **Corrections to translations.** Translations under `translations/` are faithful renderings of
     the English canonical. A wrong **number** is corrected by a new English `correction` entry and
     the translation is updated to match it; a translation is never the place where a number

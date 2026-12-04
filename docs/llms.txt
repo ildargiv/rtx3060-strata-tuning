@@ -1,6 +1,6 @@
 # AI Flight Log — RTX 3060 12 GB (Ampere, GA106, sm_86)
 
-> Append-only, measurement-first LLM-inference flight log: Qwen3.8-Flash-Next IQ3_XXS (42.9 GB MoE) on a 12 GB ASUS RTX 3060 (Ampere GA106, sm_86), Strata 0.1.54 on Windows.
+> Append-only, measurement-first LLM-inference flight log for different models on a 12 GB ASUS RTX 3060 (Ampere GA106, sm_86): Strata and Basalt tracks, raw evidence, failures included.
 
 ## Key facts
 - GPU: ASUS GeForce RTX 3060 12 GB, GA106, 12 GB GDDR6, PCIe Gen3 x16, 170 W, `sm_86`, vBIOS 94.06.2f.00.cb, driver 616.92. Compute card in a desktop.

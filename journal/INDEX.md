@@ -1,8 +1,9 @@
 # Compact index
 
 One line per entry. Full prose: [`README.md`](README.md). Machine feed: [`feed.jsonl`](feed.jsonl).
-Append-only; corrections are new entries (see [No. 008](entries/008.md)). Anchor:
-[`../README.md#anchor-configuration`](../README.md#anchor-configuration).
+Append-only; corrections are new entries (see [No. 008](entries/008.md)). Primary anchor:
+[`../README.md#anchor-configuration`](../README.md#anchor-configuration). Tracks:
+[Strata/Qwen3.8](../README.md#model-tracks) ? [Basalt/Qwen4-35B-A3B](../README.md#model-tracks).
 
 | No. | Date | Kind | Anchor | Engine | Summary |
 | --- | --- | --- | --- | --- | --- |
