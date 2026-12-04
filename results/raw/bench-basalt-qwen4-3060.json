@@ -1,0 +1,118 @@
+{
+  "entry": "009",
+  "date": "2026-12-04",
+  "engine": "Basalt 0.6.2 (self-built sm_86 fork, CUDA 13.0.48, MSVC 19.44)",
+  "engine_repo": "https://github.com/ildargiv/basalt-3060-12gb",
+  "model": "Qwen4-35B-A3B UD-Q4_K_M (unsloth GGUF -> .basalt, 33.37 GiB, 12 sections)",
+  "host": {
+    "gpu": "NVIDIA GeForce RTX 3060 12 GB (GA106, sm_86, 170 W limit, 187 W max)",
+    "cpu": "Intel Xeon E5-2673 v3, 12 cores / 24 threads, AVX2, no AVX-512",
+    "ram_gb": 32,
+    "os": "Windows 10 19045",
+    "driver": "616.92",
+    "cuda_driver": "13.4"
+  },
+  "note": "Different engine, model, quant and host RAM from the Strata anchor. Non-anchor, not a series with entries 001-008.",
+  "runs": [
+    {
+      "id": "A",
+      "conditions": "idle engine, no other GPU or network work",
+      "args": "--model <DATA>/Qwen4-35B-A3B-UD-Q4_K_M.basalt --spec 0 --kv int8 --gpu 0 --max-context 8192 --ram-reserve-mib 512",
+      "load_s": 50,
+      "engine_ready_s": 56,
+      "placement": "experts live in VRAM 7.4 GiB (39%), peer GPU 0.0 GiB (0%), RAM 11.4 GiB (61%), file (SSD) 0.0 GiB (0%); 18.8 GiB in all",
+      "summary": [
+        { "test": "pp4096", "tok_s_mean": 1176.59, "tok_s_stddev": 0 },
+        { "test": "tg conv", "tok_s_mean": 43.8944, "tok_s_stddev": 0, "accept_pct_mean": 0, "draft_len_mean": 0 }
+      ],
+      "results": [
+        {
+          "repetition": 1,
+          "test": "tg conv",
+          "tok_s": 43.8944,
+          "tokens": 1048,
+          "decode_ms": 23875.5,
+          "drafted": 0,
+          "accepted": 0,
+          "acceptance_pct": 0,
+          "tokens_per_pass": 1,
+          "mean_draft_len": 0,
+          "finish": "stop",
+          "hit_pct": 0,
+          "hits": 0,
+          "lookups": 0,
+          "windows": 1048,
+          "mean_t": 1,
+          "tokens_per_window": 1,
+          "ms_per_window": 22.782,
+          "passes_per_s": 43.8944,
+          "mix_verify_ms": 20.116,
+          "verify_ms_by_t": { "1": 20.116 },
+          "window_share_by_t": { "1": 1 },
+          "sm_mhz_after": 1920,
+          "mem_mhz_after": 7301
+        },
+        {
+          "repetition": 1,
+          "test": "pp4096",
+          "depth_tokens": 4096,
+          "prompt_tokens": 4191,
+          "reused_tokens": 0,
+          "prompt_ms": 3562,
+          "wall_s": 3.83575,
+          "first_token_s": 3.83558,
+          "wall_tok_s": 1092.66,
+          "engine_tok_s": 1176.59,
+          "sm_mhz_after": 1920,
+          "mem_mhz_after": 7301
+        }
+      ],
+      "engine_info": {
+        "engine": "0.6.2",
+        "cuda_toolkit": "13.0.48",
+        "build_type": "Release",
+        "kv": "int8",
+        "context": "8192",
+        "expert_cache_mib": "7576",
+        "ram_experts_mib": "15649",
+        "expert_slots": "4038",
+        "spec": "1",
+        "pool_workers": "11"
+      }
+    },
+    {
+      "id": "B",
+      "conditions": "under-traffic: concurrent 1.6 GB MTP tensor download over the network, otherwise idle",
+      "args": "--model <DATA>/Qwen4-35B-A3B-UD-Q4_K_M.basalt --gpu 0 -t conv,struct,prose -p 16384,32768 --spec 0 --kv int8 --ram-reserve-mib 1024",
+      "load_s": 51,
+      "engine_ready_s": 57,
+      "stdout_verbatim": [
+        "  run 1 conv    39.0 tok/s, 1176 tokens",
+        "  run 1 struct  51.9 tok/s, 7230 tokens",
+        "  run 1 prose   51.5 tok/s, 1200 tokens",
+        "  run 1 pp16384 16676 tokens, 2165 t/s engine, 1920 t/s wall",
+        "basalt-bench: error: pp32768 (run 1): ERR RAM low (1409 MiB free < 1024 MiB guard): request stopped; lower --resident-budget-gib"
+      ],
+      "results": [
+        { "test": "tg conv", "tok_s": 39.0, "tokens": 1176, "note": "under-traffic" },
+        { "test": "tg struct", "tok_s": 51.9, "tokens": 7230, "note": "under-traffic" },
+        { "test": "tg prose", "tok_s": 51.5, "tokens": 1200, "note": "under-traffic" },
+        { "test": "pp16384", "prompt_tokens": 16676, "engine_tok_s": 2165, "wall_tok_s": 1920, "note": "under-traffic" },
+        { "test": "pp32768", "status": "failed", "error": "ERR RAM low (1409 MiB free < 1024 MiB guard)" }
+      ]
+    },
+    {
+      "id": "C",
+      "conditions": "probe: --spec 8 with a pack that has no drafter",
+      "args": "--spec 8, no drafter in the pack",
+      "results": [
+        { "test": "tg", "tok_s": 11.77, "note": "empty verify window, ~3.7x slower than --spec 0" }
+      ]
+    }
+  ],
+  "not_measured": [
+    "MTP / speculative decoding (tensors fetched, pack conversion in progress at the time of this entry)",
+    "n=4 repeats per fixture (rule 5: these are observations, not conclusions)",
+    "prompt token counts for conv / struct / prose fixtures (basalt-bench prints generated tokens only)"
+  ]
+}

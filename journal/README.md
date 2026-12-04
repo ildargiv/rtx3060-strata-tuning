@@ -19,6 +19,7 @@ fragments preserved as evidence. **Append-only** — corrections are new `correc
 | [006](entries/006.md) | 2026-10-31 | pre-boot (GA106) | mixed / hardware + unlock | no | Preflight passed; transaction #1 completed but the state did not survive later boots; SS0 bit-30 gate variance; RUN10 completed with `SS0=0x88888888` / `SS1=0x8` after FLR (volatile). |
 | [007](entries/007.md) | 2026-10-31 | 0.1.54 (RUN10) | mixed / hardware + harness | no | Unlocked GEMM 48.66 / 48.64 / 48.77 TF/s FP16-acc (25.0–25.4 TF/GHz, power-capped); Strata prefill +6.8–8.9% vs the locked baseline; decode within noise; memory OC overlapped the large sizes. |
 | [008](entries/008.md) | 2026-12-02 | n/a (correction) | correction / harness + operator | no | Correction to 002 and 004: the 262K expert-cache slot attribution and one 4,392-token prefill cell; no measured number changed. |
+| [009](entries/009.md) | 2026-12-04 | Basalt 0.6.2 (sm_86 fork) | mixed / engine + bench | no | Qwen4-35B-A3B Q4_K_M on 1x RTX 3060 (32GB RAM, no AVX-512): decode 43.9 conv / 51.9 struct / 51.5 prose tok/s, prefill 1176.6 @ 4191 t / 2165 @ 16676 t; experts 39% VRAM / 61% RAM / 0% SSD; 32K prefill hit RAM guard; MTP built, not measured (n=1). |
 
 **Headline:** `STRATA_ROUTE_PRIOR=1.5` lifted decode **44.2 → 61.0 tok/s** (+38%) on the locked
 card, with expert hit **61.6% → 91.6%** and PCIe misses **6.3% → 1.0%**. See
