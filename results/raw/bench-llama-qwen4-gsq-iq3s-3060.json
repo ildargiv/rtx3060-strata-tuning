@@ -1,0 +1,26 @@
+{
+  "conv": {
+    "prompt_tokens": 39,
+    "completion_tokens": 256,
+    "wall_s": 34.286,
+    "wall_tok_s": 7.467
+  },
+  "struct": {
+    "prompt_tokens": 52,
+    "completion_tokens": 140,
+    "wall_s": 13.81,
+    "wall_tok_s": 10.138
+  },
+  "prose": {
+    "prompt_tokens": 33,
+    "completion_tokens": 189,
+    "wall_s": 32.261,
+    "wall_tok_s": 5.858
+  },
+  "prefill_7k_gen64": {
+    "prompt_tokens": 7034,
+    "completion_tokens": 64,
+    "wall_s": 75.955,
+    "wall_tok_s": 0.843
+  }
+}

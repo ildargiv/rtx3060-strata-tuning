@@ -17,3 +17,4 @@ Append-only; corrections are new entries (see [No. 008](entries/008.md)). Primar
 | [008](entries/008.md) | 2026-12-02 | correction | false | n/a | Corrects 002 slot attribution and 004 prefill cell; no number changed. |
 | [009](entries/009.md) | 2026-12-04 | mixed | false | Basalt 0.6.2 (sm_86) | Qwen4-35B-A3B Q4_K_M on 1x3060: 43.9-51.9 decode, 1177/2165 prefill tok/s; 39% VRAM / 61% RAM / 0% SSD; MTP built, not measured. |
 | [010](entries/010.md) | 2026-12-04 | mixed | false | Basalt 0.6.2 (sm_86) | MTP spec sweep: spec 2 best (56.1 / 83.6 / 61.3 tok/s); spec 4 hurts conv (32.3); pp16384 2183. |
+| [011](entries/011.md) | 2026-12-08 | mixed | false | llama.cpp b13054 | GSQ-RCO IQ3_S on 1x3060 (64GB, -ngl 32, MTP): 7.47 / 10.14 / 5.86 tok/s wall-clock; Basalt cannot run mixed-IQ GGUF. |
