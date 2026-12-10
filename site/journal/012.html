@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>No. 012 - 2026-12-11 - nv-uefi-unlocker v2.2.1 - GA106 tensor unlock confirmed (Linux, matmul bench)</title>
+<meta name="description" content="No. 012 - 2026-12-11 - nv-uefi-unlocker v2.2.1 - GA106 tensor unlock confirmed Linux, matmul bench Conditions: RTX 3060 12 GB GA106, 10de:2504, ASUS 881d, …">
+<meta name="keywords" content="RTX 3060 12GB LLM inference, ASUS RTX 3060 12GB, Ampere GA106, sm_86, Qwen4-35B-A3B, Basalt inference engine, Qwen3.8-Flash-Next IQ3_XXS, 42.9GB MoE model on 12GB VRAM, Mixture-of-Experts, expert cache, Strata engine, Strata 0.1.54, STRATA_ROUTE_PRIOR, prefill 7168, kv q4_0, kv-resident 32768, 262144 context, speculative decoding, MTP drafter, GA106 in-RAM UEFI unlock, GEMM TF/s FP16, Windows 10 LLM inference, PCIe Gen3 x16, Ryzen 7 5700G, 170 W power limit, append-only flight log, engine class, client class, GPU inference 12GB VRAM, consumer GPU LLM">
+<meta name="author" content="Ildar Gaisin">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+<meta name="theme-color" content="#0b3d91">
+<meta name="color-scheme" content="light dark">
+<meta name="generator" content="build_site.py">
+<link rel="canonical" href="https://ildargiv.github.io/rtx3060-strata-tuning/journal/012.html">
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="alternate" type="application/feed+json" title="Flight-log JSONL feed" href="../data/feed.jsonl">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="AI Flight Log RTX 3060">
+<meta property="og:title" content="No. 012 - 2026-12-11 - nv-uefi-unlocker v2.2.1 - GA106 tensor unlock confirmed (Linux, matmul bench)">
+<meta property="og:description" content="No. 012 - 2026-12-11 - nv-uefi-unlocker v2.2.1 - GA106 tensor unlock confirmed Linux, matmul bench Conditions: RTX 3060 12 GB GA106, 10de:2504, ASUS 881d, …">
+<meta property="og:url" content="https://ildargiv.github.io/rtx3060-strata-tuning/journal/012.html">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="No. 012 - 2026-12-11 - nv-uefi-unlocker v2.2.1 - GA106 tensor unlock confirmed (Linux, matmul bench)">
+<meta name="twitter:description" content="No. 012 - 2026-12-11 - nv-uefi-unlocker v2.2.1 - GA106 tensor unlock confirmed Linux, matmul bench Conditions: RTX 3060 12 GB GA106, 10de:2504, ASUS 881d, …">
+
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "No. 012 - 2026-12-11 - nv-uefi-unlocker v2.2.1 - GA106 tensor unlock confirmed (Linux, matmul bench)", "name": "No. 012 - 2026-12-11 - nv-uefi-unlocker v2.2.1 - GA106 tensor unlock confirmed (Linux, matmul bench)", "datePublished": "2026-12-11", "dateModified": "2026-12-11", "inLanguage": "en", "author": {"@id": "https://ildargiv.github.io/rtx3060-strata-tuning/#org"}, "publisher": {"@id": "https://ildargiv.github.io/rtx3060-strata-tuning/#org"}, "isPartOf": {"@id": "https://ildargiv.github.io/rtx3060-strata-tuning/#dataset"}, "license": "https://github.com/ildargiv/rtx3060-strata-tuning/blob/main/LICENSE", "url": "https://ildargiv.github.io/rtx3060-strata-tuning/journal/012.html", "isBasedOn": "https://github.com/ildargiv/rtx3060-strata-tuning/blob/main/journal/entries/012.md", "keywords": ["RTX 3060 12GB LLM inference", "ASUS RTX 3060 12GB", "Ampere GA106", "sm_86", "Qwen4-35B-A3B", "Basalt inference engine", "Qwen3.8-Flash-Next IQ3_XXS", "42.9GB MoE model on 12GB VRAM", "Mixture-of-Experts", "expert cache", "Strata engine", "Strata 0.1.54", "STRATA_ROUTE_PRIOR", "prefill 7168", "kv q4_0", "kv-resident 32768", "262144 context", "speculative decoding", "MTP drafter", "GA106 in-RAM UEFI unlock", "GEMM TF/s FP16", "Windows 10 LLM inference", "PCIe Gen3 x16", "Ryzen 7 5700G", "170 W power limit", "append-only flight log", "engine class", "client class", "GPU inference 12GB VRAM", "consumer GPU LLM"], "articleSection": "Flight log"}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://ildargiv.github.io/rtx3060-strata-tuning/"}, {"@type": "ListItem", "position": 2, "name": "Journal", "item": "https://ildargiv.github.io/rtx3060-strata-tuning/journal/index.html"}, {"@type": "ListItem", "position": 3, "name": "No. 012", "item": "https://ildargiv.github.io/rtx3060-strata-tuning/journal/012.html"}]}</script>
+</head>
+<body class="">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <a class="brand" href="../index.html">AI Flight Log RTX 3060</a>
+  <nav aria-label="Primary">
+    <a href="../index.html" >Home</a>
+    <a href="../journal/index.html" aria-current="page">Journal</a>
+    <a href="../rules.html" >Rules</a>
+    <a href="../glossary.html" >Glossary</a>
+    <a href="../faq.html" >FAQ</a>
+    <a href="https://github.com/ildargiv/rtx3060-strata-tuning">GitHub</a>
+    <a href="../data/feed.jsonl">JSONL feed</a>
+  </nav>
+</header>
+<main id="main">
+<h2 id="no-012-2026-12-11-nv-uefi-unlocker-v221-ga106-tensor-unlock-confirmed-linux-matmul-bench">No. 012 - 2026-12-11 - nv-uefi-unlocker v2.2.1 - GA106 tensor unlock confirmed (Linux, matmul bench)</h2>
+<p><strong>Conditions:</strong> RTX 3060 12 GB (GA106, <code>10de:2504</code>, ASUS <code>881d</code>, sm_86, 170 W limit), Intel X99-XD3 /
+Xeon E5-2673 v3 (12C/24T, AVX2), Omarchy Linux (Arch), kernel <code>7.3.6-11-omarchy</code>, UEFI (AMI 5.11),
+Secure Boot disabled, systemd-boot. NVIDIA driver <code>620.73.04</code> (open kernel modules,
+<code>linux-omarchy-nvidia-open</code>). Non-anchor.</p>
+<p><strong>Config:</strong> <code>physicsdolphin/nv-uefi-unlocker</code> <code>v2.2.1</code>, family <code>ga102</code> (Ampere / RTX 30), assets built
+with <code>make-usbroot.sh --family 30</code>. Installed to ESP (<code>/boot</code>, vfat) as a separate EFI entry
+(<code>\EFI\NVUNLOCK\BOOTX64.EFI</code>) with assets at ESP root and <code>chain-target.txt</code> -&gt;
+<code>\EFI\systemd\systemd-bootx64.efi</code>; firmware boot entry <code>NVIDIA GPU Unlock</code> (Boot0004). Manual 30 s
+confirmation gate kept (no auto-run). Booted once via Boot0004 (one-time/boot menu).</p>
+<h3 id="what-worked">What worked</h3>
+<ul>
+<li>UEFI pre-boot transaction completed successfully on GA106 (<code>0000:07:00.0</code>): <code>SELECTOR RESULT:
+  transaction complete</code>, <code>FINAL: transaction complete</code>.</li>
+<li>Handoff state confirms unlock: <code>ss0=0x88888888 ss1=0x8 feat_plm=0xffffffff</code> /
+  <code>ss0_unlock=true ss1_unlock=true plm_open=true</code> (from <code>loader.log</code>).</li>
+<li>Chainload back to systemd-boot succeeded (<code>LoadImage ok</code> -&gt; <code>StartImage</code>).</li>
+<li>Post-boot matmul benchmark (PyTorch 2.11.0+cu128, CUDA 12.8, 8192x8192, 40 iters, n=1):
+  FP16 46.69 TFLOPS, BF16 47.94 TFLOPS, TF32 (FP32 matmul, TF32 on) 23.60 TFLOPS; FP32 control
+  (TF32 off) 9.30 TFLOPS.</li>
+</ul>
+<h3 id="what-failed-caveats">What failed / caveats</h3>
+<ul>
+<li><strong>No same-machine locked baseline</strong> (class: <code>methodology</code>): this run captured post-unlock numbers
+  only. The ~1.7-1.9x FP16 uplift is inferred from typical locked RTX 3060 12 GB matmul results
+  (~25-27 TFLOPS for this shape) and matches other unlocked 3060 12 GB reports (~46-47 TFLOPS FP16);
+  it is not a same-boot A/B.</li>
+<li><strong>Volatile unlock</strong> (class: <code>config</code>): state is RAM-only; full power-off clears it. Must boot via the
+  unlocker entry on every cold boot.</li>
+<li><strong>BAR0 diag read blocked by kernel</strong> (class: <code>harness</code>): <code>diag-unlock.py</code> could not mmap BAR0 because
+  of <code>CONFIG_IO_STRICT_DEVMEM=y</code>; <code>--force-diag</code> was not used (would unbind NVIDIA driver and drop the
+  graphical session). Unlock state is evidenced by <code>loader.log</code> handoff lines instead.</li>
+<li>n=1, single matmul shape; not a full AI workload benchmark.</li>
+</ul>
+<h3 id="numbers-class-post-unlock-n1-no-same-machine-locked-baseline">Numbers (class: post-unlock, n=1, no same-machine locked baseline)</h3>
+<table>
+<thead>
+<tr>
+<th>metric</th>
+<th style="text-align: right;">value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FP16 8192x8192 matmul</td>
+<td style="text-align: right;">46.69 TFLOPS</td>
+</tr>
+<tr>
+<td>BF16 8192x8192 matmul</td>
+<td style="text-align: right;">47.94 TFLOPS</td>
+</tr>
+<tr>
+<td>TF32 FP32-matmul (TF32 on)</td>
+<td style="text-align: right;">23.60 TFLOPS</td>
+</tr>
+<tr>
+<td>FP32 control (TF32 off)</td>
+<td style="text-align: right;">9.30 TFLOPS</td>
+</tr>
+</tbody>
+</table>
+<h3 id="conclusion">Conclusion</h3>
+<p>nv-uefi-unlocker v2.2.1 applies cleanly on this GA106/RTX 3060 12 GB under Omarchy Linux (UEFI,
+Secure Boot off, systemd-boot) and the post-unlock FP16/BF16/TF32 matmul throughput matches known
+unlocked 3060 12 GB results. Unlock is volatile per cold boot; keep using the Boot0004 entry.</p>
+<p>Links: <code>results/raw/bench-3060-tensor-unlock-matmul.json</code>,
+<code>evidence/intelx99-3060-ga106/loader.log.txt</code>, <code>scripts/bench_tensor_unlock_matmul.py</code>,
+<code>docs/nv-uefi-unlocker-linux.md</code> (repeatable Linux steps),
+https://github.com/physicsdolphin/nv-uefi-unlocker.</p>
+</main>
+<footer class="site-footer">
+  <p><strong>AI Flight Log RTX 3060</strong> · Append-only, measurement-first LLM-inference flight log for different models on a 12 GB ASUS RTX 3060 (Ampere GA106, sm_86): Strata and Basalt tracks, raw evidence, failures included.</p>
+  <p>Author: <a href="https://github.com/ildargiv">Ildar Gaisin</a> ·
+     Source: <a href="https://github.com/ildargiv/rtx3060-strata-tuning">GitHub repo</a> ·
+     License: <a href="https://github.com/ildargiv/rtx3060-strata-tuning/blob/main/LICENSE">MIT</a> ·
+     Raw data: <a href="https://github.com/ildargiv/rtx3060-strata-tuning/tree/main/results">results</a> · <a href="https://github.com/ildargiv/rtx3060-strata-tuning/tree/main/logs">logs</a> · <a href="https://github.com/ildargiv/rtx3060-strata-tuning/tree/main/configs">configs</a> ·
+     <a href="../data/feed.jsonl">feed.jsonl</a></p>
+  <p>English-only · measured numbers preserved · append-only · <strong>last updated 2026-12-11</strong> · last journal entry 2026-12-02 (No. 012); last correction 2026-11-29 (No. 010) ·
+     <a href="../seo.html">SEO/GEO</a> · <a href="../llms.txt">llms.txt</a> · <a href="../sitemap.xml">sitemap</a></p>
+</footer>
+</body>
+</html>

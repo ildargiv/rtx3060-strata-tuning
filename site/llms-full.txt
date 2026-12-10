@@ -143,12 +143,18 @@ merge tracks into one table.
    **2165 tok/s @ 16,676 t**; experts 39% VRAM / 61% RAM / 0% SSD ([009](journal/entries/009.md)).
 6. **MTP spec 2 is the sweet spot.** Spec sweep (n=1): **56.1 / 83.6 / 61.3 tok/s**, prefill 16K
    **2183 tok/s**; spec 4 over-drafts conversation (32.3 tok/s) ([010](journal/entries/010.md)).
+7. **GSQ-RCO IQ3_S runs but is slow on this host.** Qwen4-35B-A3B GSQ-RCO IQ3_S via llama.cpp
+   (partial offload, 64 GB RAM): **7.47 / 10.14 / 5.86 tok/s** conv/struct/prose (n=1, wall-clock);
+   Basalt sm_86 cannot run this mixed-IQ GGUF ([011](journal/entries/011.md)).
 
 **Hardware / method**
-7. **The unlock is real but volatile.** In-RAM UEFI transaction reached the full GA106 tensor rate
+8. **The unlock is real but volatile.** In-RAM UEFI transaction reached the full GA106 tensor rate
    (48.66?48.77 TF/s FP16-acc) but does not survive power-off; it bought prefill, not decode
-   ([006](journal/entries/006.md), [007](journal/entries/007.md)).
-8. **Two kinds of numbers are never mixed.** `engine` (engine's own timings) vs `client` (TTFT +
+   ([006](journal/entries/006.md), [007](journal/entries/007.md)). Re-confirmed on Linux/Omarchy
+   (nv-uefi-unlocker v2.2.1, GA106): FP16 46.69 / BF16 47.94 / TF32 23.60 TFLOPS matmul, FP32 control
+   9.30 (n=1, post-unlock only) ([012](journal/entries/012.md),
+   [Linux steps](docs/nv-uefi-unlocker-linux.md)).
+9. **Two kinds of numbers are never mixed.** `engine` (engine's own timings) vs `client` (TTFT +
    tok/s over HTTP). See [Method](#method).
 
 ---
@@ -421,6 +427,16 @@ Full README + FAQ translations: [Espa├▒ol](translations/es/README.md) ┬╖
 [Deutsch](translations/de/README.md) ┬╖ [чоАф╜Уф╕нцЦЗ](translations/zh-Hans/README.md) ┬╖
 [рд╣рд┐рдиреНрджреА](translations/hi/README.md) ┬╖ [╪з┘Д╪╣╪▒╪и┘К╪й](translations/ar/README.md) ┬╖
 [╨а╤Г╤Б╤Б╨║╨╕╨╣](translations/ru/README.md). English is canonical; numbers are identical in every language.
+
+## Quality tests (model capability)
+
+Want to see how different models/quants behave on this GPU beyond tok/s?
+Run reproducible smoke tests from [ai-model-tests](https://github.com/ildargiv/ai-model-tests) and publish your result.
+
+- Tests & scoring: https://ildargiv.github.io/ai-model-tests/
+- Where to put results in this repo: [quality-tests/](quality-tests/)
+- How to submit: open a PR with your run folder (or an Issue with 
+un.md + artifacts)
 
 ## Contributing / adding an entry
 
@@ -1766,3 +1782,108 @@ Recommended default: MTP pack + `--spec 2 --kv int8 --ram-reserve-mib 512`.
 Links: `results/raw/bench-basalt-qwen4-3060-mtp-sweep.json`,
 `journal/entries/009.md`,
 [engine repo](https://github.com/ildargiv/basalt-3060-12gb).
+
+
+
+===== journal/entries/011.md =====
+
+## No. 011 - 2026-12-08 - engine llama.cpp b13054 - Qwen4-35B-A3B GSQ-RCO IQ3_S (non-anchor)
+
+**Conditions:** Same GPU/CPU/OS as No. 009/010 but RAM upgraded: RTX 3060 12 GB (GA106, sm_86, 170 W),
+Xeon E5-2673 v3 (12C/24T, AVX2, no AVX-512), **64 GB DDR4** (was 32 GB), Windows 10 19045, NVIDIA
+driver 616.92 / CUDA 13.0. Idle host. Non-anchor.
+
+**Config:** llama.cpp `b13054` (win-cuda 13.5 x64, server). Model
+`ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF` IQ3_S (`00001-of-00002.gguf`, mixed IQ GSQ-RCO, ~16.6 GB
+model) + `ngram/Qwen4-35B-A3B-ngram-Q8_0.gguf` (PLE, 21.8 GB). Server flags:
+`-ngl 32 -c 8192 --temp 0 --jinja --spec-type draft-mtp --spec-draft-n-max 3 --ple <ngram>`.
+Partial GPU offload (`-ngl 32`; model does not fully fit in 12 GB VRAM). n=1, wall-clock.
+
+### What worked
+- Model runs on 3060 12GB + 64GB RAM via llama.cpp with partial offload + PLE ngram + MTP draft.
+
+### What failed / caveats
+- **Much slower than Basalt Q4_K_M on same host** (class: `config`/engine): decode 5.9-10.1 tok/s
+  wall-clock vs 56-84 tok/s engine in No. 010 (different engine, quant, measurement). This setup is
+  CPU/RAM/offload bound.
+- **Basalt sm_86 fork cannot run this GGUF** (class: `engine`): conversion to `.basalt` completed
+  structurally, but runtime lacks kernels/support for mixed IQ types (`blk.3.attn_k.weight is not
+  served natively`) and MTP layout differed (`fc_embedding.weight missing q8_0`).
+- **n=1, wall-clock** (class: `harness`): client-measured, includes HTTP/stream overhead; not
+  directly comparable to engine-timed No. 010 numbers.
+- 7k prompt test is prefill-dominated; its gen tok/s is not a decode metric.
+
+### Numbers (class: wall-clock; n=1)
+
+| test | prompt tok | gen tok | wall s | gen tok/s |
+| --- | ---: | ---: | ---: | ---: |
+| conv | 39 | 256 | 34.29 | 7.47 |
+| struct (JSON) | 52 | 140 | 13.81 | 10.14 |
+| prose | 33 | 189 | 32.26 | 5.86 |
+| 7k prompt + 64 gen | 7034 | 64 | 75.96 | 0.84 (prefill-dominated) |
+
+### Conclusion
+GSQ-RCO IQ3_S is runnable on 3060 12GB/64GB via llama.cpp but slow with partial offload on this
+AVX2/no-AVX-512 host. For this machine, the Basalt Q4_K_M+MTP path (No. 010) remains far faster.
+GSQ-RCO mixed-IQ would need Basalt runtime/kernel support to be comparable here.
+
+Links: `results/raw/bench-llama-qwen4-gsq-iq3s-3060.json`,
+HF discussion: https://huggingface.co/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF/discussions/31.
+
+
+
+===== journal/entries/012.md =====
+
+## No. 012 - 2026-12-11 - nv-uefi-unlocker v2.2.1 - GA106 tensor unlock confirmed (Linux, matmul bench)
+
+**Conditions:** RTX 3060 12 GB (GA106, `10de:2504`, ASUS `881d`, sm_86, 170 W limit), Intel X99-XD3 /
+Xeon E5-2673 v3 (12C/24T, AVX2), Omarchy Linux (Arch), kernel `7.3.6-11-omarchy`, UEFI (AMI 5.11),
+Secure Boot disabled, systemd-boot. NVIDIA driver `620.73.04` (open kernel modules,
+`linux-omarchy-nvidia-open`). Non-anchor.
+
+**Config:** `physicsdolphin/nv-uefi-unlocker` `v2.2.1`, family `ga102` (Ampere / RTX 30), assets built
+with `make-usbroot.sh --family 30`. Installed to ESP (`/boot`, vfat) as a separate EFI entry
+(`\EFI\NVUNLOCK\BOOTX64.EFI`) with assets at ESP root and `chain-target.txt` ->
+`\EFI\systemd\systemd-bootx64.efi`; firmware boot entry `NVIDIA GPU Unlock` (Boot0004). Manual 30 s
+confirmation gate kept (no auto-run). Booted once via Boot0004 (one-time/boot menu).
+
+### What worked
+- UEFI pre-boot transaction completed successfully on GA106 (`0000:07:00.0`): `SELECTOR RESULT:
+  transaction complete`, `FINAL: transaction complete`.
+- Handoff state confirms unlock: `ss0=0x88888888 ss1=0x8 feat_plm=0xffffffff` /
+  `ss0_unlock=true ss1_unlock=true plm_open=true` (from `loader.log`).
+- Chainload back to systemd-boot succeeded (`LoadImage ok` -> `StartImage`).
+- Post-boot matmul benchmark (PyTorch 2.11.0+cu128, CUDA 12.8, 8192x8192, 40 iters, n=1):
+  FP16 46.69 TFLOPS, BF16 47.94 TFLOPS, TF32 (FP32 matmul, TF32 on) 23.60 TFLOPS; FP32 control
+  (TF32 off) 9.30 TFLOPS.
+
+### What failed / caveats
+- **No same-machine locked baseline** (class: `methodology`): this run captured post-unlock numbers
+  only. The ~1.7-1.9x FP16 uplift is inferred from typical locked RTX 3060 12 GB matmul results
+  (~25-27 TFLOPS for this shape) and matches other unlocked 3060 12 GB reports (~46-47 TFLOPS FP16);
+  it is not a same-boot A/B.
+- **Volatile unlock** (class: `config`): state is RAM-only; full power-off clears it. Must boot via the
+  unlocker entry on every cold boot.
+- **BAR0 diag read blocked by kernel** (class: `harness`): `diag-unlock.py` could not mmap BAR0 because
+  of `CONFIG_IO_STRICT_DEVMEM=y`; `--force-diag` was not used (would unbind NVIDIA driver and drop the
+  graphical session). Unlock state is evidenced by `loader.log` handoff lines instead.
+- n=1, single matmul shape; not a full AI workload benchmark.
+
+### Numbers (class: post-unlock, n=1, no same-machine locked baseline)
+
+| metric | value |
+| --- | ---: |
+| FP16 8192x8192 matmul | 46.69 TFLOPS |
+| BF16 8192x8192 matmul | 47.94 TFLOPS |
+| TF32 FP32-matmul (TF32 on) | 23.60 TFLOPS |
+| FP32 control (TF32 off) | 9.30 TFLOPS |
+
+### Conclusion
+nv-uefi-unlocker v2.2.1 applies cleanly on this GA106/RTX 3060 12 GB under Omarchy Linux (UEFI,
+Secure Boot off, systemd-boot) and the post-unlock FP16/BF16/TF32 matmul throughput matches known
+unlocked 3060 12 GB results. Unlock is volatile per cold boot; keep using the Boot0004 entry.
+
+Links: `results/raw/bench-3060-tensor-unlock-matmul.json`,
+`evidence/intelx99-3060-ga106/loader.log.txt`, `scripts/bench_tensor_unlock_matmul.py`,
+`docs/nv-uefi-unlocker-linux.md` (repeatable Linux steps),
+https://github.com/physicsdolphin/nv-uefi-unlocker.

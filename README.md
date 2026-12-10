@@ -100,15 +100,18 @@ merge tracks into one table.
    **2165 tok/s @ 16,676 t**; experts 39% VRAM / 61% RAM / 0% SSD ([009](journal/entries/009.md)).
 6. **MTP spec 2 is the sweet spot.** Spec sweep (n=1): **56.1 / 83.6 / 61.3 tok/s**, prefill 16K
    **2183 tok/s**; spec 4 over-drafts conversation (32.3 tok/s) ([010](journal/entries/010.md)).
+7. **GSQ-RCO IQ3_S runs but is slow on this host.** Qwen4-35B-A3B GSQ-RCO IQ3_S via llama.cpp
+   (partial offload, 64 GB RAM): **7.47 / 10.14 / 5.86 tok/s** conv/struct/prose (n=1, wall-clock);
+   Basalt sm_86 cannot run this mixed-IQ GGUF ([011](journal/entries/011.md)).
 
 **Hardware / method**
-7. **The unlock is real but volatile.** In-RAM UEFI transaction reached the full GA106 tensor rate
+8. **The unlock is real but volatile.** In-RAM UEFI transaction reached the full GA106 tensor rate
    (48.66?48.77 TF/s FP16-acc) but does not survive power-off; it bought prefill, not decode
    ([006](journal/entries/006.md), [007](journal/entries/007.md)). Re-confirmed on Linux/Omarchy
    (nv-uefi-unlocker v2.2.1, GA106): FP16 46.69 / BF16 47.94 / TF32 23.60 TFLOPS matmul, FP32 control
    9.30 (n=1, post-unlock only) ([012](journal/entries/012.md),
    [Linux steps](docs/nv-uefi-unlocker-linux.md)).
-8. **Two kinds of numbers are never mixed.** `engine` (engine's own timings) vs `client` (TTFT +
+9. **Two kinds of numbers are never mixed.** `engine` (engine's own timings) vs `client` (TTFT +
    tok/s over HTTP). See [Method](#method).
 
 ---

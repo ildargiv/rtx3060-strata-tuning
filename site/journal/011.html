@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>No. 011 - 2026-12-08 - engine llama.cpp b13054 - Qwen4-35B-A3B GSQ-RCO IQ3_S (non-anchor)</title>
+<meta name="description" content="No. 011 - 2026-12-08 - engine llama.cpp b13054 - Qwen4-35B-A3B GSQ-RCO IQ3S non-anchor Conditions: Same GPU/CPU/OS as No. 009/010 but RAM upgraded: RTX 306…">
+<meta name="keywords" content="RTX 3060 12GB LLM inference, ASUS RTX 3060 12GB, Ampere GA106, sm_86, Qwen4-35B-A3B, Basalt inference engine, Qwen3.8-Flash-Next IQ3_XXS, 42.9GB MoE model on 12GB VRAM, Mixture-of-Experts, expert cache, Strata engine, Strata 0.1.54, STRATA_ROUTE_PRIOR, prefill 7168, kv q4_0, kv-resident 32768, 262144 context, speculative decoding, MTP drafter, GA106 in-RAM UEFI unlock, GEMM TF/s FP16, Windows 10 LLM inference, PCIe Gen3 x16, Ryzen 7 5700G, 170 W power limit, append-only flight log, engine class, client class, GPU inference 12GB VRAM, consumer GPU LLM">
+<meta name="author" content="Ildar Gaisin">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+<meta name="theme-color" content="#0b3d91">
+<meta name="color-scheme" content="light dark">
+<meta name="generator" content="build_site.py">
+<link rel="canonical" href="https://ildargiv.github.io/rtx3060-strata-tuning/journal/011.html">
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="alternate" type="application/feed+json" title="Flight-log JSONL feed" href="../data/feed.jsonl">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="AI Flight Log RTX 3060">
+<meta property="og:title" content="No. 011 - 2026-12-08 - engine llama.cpp b13054 - Qwen4-35B-A3B GSQ-RCO IQ3_S (non-anchor)">
+<meta property="og:description" content="No. 011 - 2026-12-08 - engine llama.cpp b13054 - Qwen4-35B-A3B GSQ-RCO IQ3S non-anchor Conditions: Same GPU/CPU/OS as No. 009/010 but RAM upgraded: RTX 306…">
+<meta property="og:url" content="https://ildargiv.github.io/rtx3060-strata-tuning/journal/011.html">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="No. 011 - 2026-12-08 - engine llama.cpp b13054 - Qwen4-35B-A3B GSQ-RCO IQ3_S (non-anchor)">
+<meta name="twitter:description" content="No. 011 - 2026-12-08 - engine llama.cpp b13054 - Qwen4-35B-A3B GSQ-RCO IQ3S non-anchor Conditions: Same GPU/CPU/OS as No. 009/010 but RAM upgraded: RTX 306…">
+
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "No. 011 - 2026-12-08 - engine llama.cpp b13054 - Qwen4-35B-A3B GSQ-RCO IQ3_S (non-anchor)", "name": "No. 011 - 2026-12-08 - engine llama.cpp b13054 - Qwen4-35B-A3B GSQ-RCO IQ3_S (non-anchor)", "datePublished": "2026-12-08", "dateModified": "2026-12-08", "inLanguage": "en", "author": {"@id": "https://ildargiv.github.io/rtx3060-strata-tuning/#org"}, "publisher": {"@id": "https://ildargiv.github.io/rtx3060-strata-tuning/#org"}, "isPartOf": {"@id": "https://ildargiv.github.io/rtx3060-strata-tuning/#dataset"}, "license": "https://github.com/ildargiv/rtx3060-strata-tuning/blob/main/LICENSE", "url": "https://ildargiv.github.io/rtx3060-strata-tuning/journal/011.html", "isBasedOn": "https://github.com/ildargiv/rtx3060-strata-tuning/blob/main/journal/entries/011.md", "keywords": ["RTX 3060 12GB LLM inference", "ASUS RTX 3060 12GB", "Ampere GA106", "sm_86", "Qwen4-35B-A3B", "Basalt inference engine", "Qwen3.8-Flash-Next IQ3_XXS", "42.9GB MoE model on 12GB VRAM", "Mixture-of-Experts", "expert cache", "Strata engine", "Strata 0.1.54", "STRATA_ROUTE_PRIOR", "prefill 7168", "kv q4_0", "kv-resident 32768", "262144 context", "speculative decoding", "MTP drafter", "GA106 in-RAM UEFI unlock", "GEMM TF/s FP16", "Windows 10 LLM inference", "PCIe Gen3 x16", "Ryzen 7 5700G", "170 W power limit", "append-only flight log", "engine class", "client class", "GPU inference 12GB VRAM", "consumer GPU LLM"], "articleSection": "Flight log"}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://ildargiv.github.io/rtx3060-strata-tuning/"}, {"@type": "ListItem", "position": 2, "name": "Journal", "item": "https://ildargiv.github.io/rtx3060-strata-tuning/journal/index.html"}, {"@type": "ListItem", "position": 3, "name": "No. 011", "item": "https://ildargiv.github.io/rtx3060-strata-tuning/journal/011.html"}]}</script>
+</head>
+<body class="">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <a class="brand" href="../index.html">AI Flight Log RTX 3060</a>
+  <nav aria-label="Primary">
+    <a href="../index.html" >Home</a>
+    <a href="../journal/index.html" aria-current="page">Journal</a>
+    <a href="../rules.html" >Rules</a>
+    <a href="../glossary.html" >Glossary</a>
+    <a href="../faq.html" >FAQ</a>
+    <a href="https://github.com/ildargiv/rtx3060-strata-tuning">GitHub</a>
+    <a href="../data/feed.jsonl">JSONL feed</a>
+  </nav>
+</header>
+<main id="main">
+<h2 id="no-011-2026-12-08-engine-llamacpp-b13054-qwen4-35b-a3b-gsq-rco-iq3_s-non-anchor">No. 011 - 2026-12-08 - engine llama.cpp b13054 - Qwen4-35B-A3B GSQ-RCO IQ3_S (non-anchor)</h2>
+<p><strong>Conditions:</strong> Same GPU/CPU/OS as No. 009/010 but RAM upgraded: RTX 3060 12 GB (GA106, sm_86, 170 W),
+Xeon E5-2673 v3 (12C/24T, AVX2, no AVX-512), <strong>64 GB DDR4</strong> (was 32 GB), Windows 10 19045, NVIDIA
+driver 616.92 / CUDA 13.0. Idle host. Non-anchor.</p>
+<p><strong>Config:</strong> llama.cpp <code>b13054</code> (win-cuda 13.5 x64, server). Model
+<code>ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF</code> IQ3_S (<code>00001-of-00002.gguf</code>, mixed IQ GSQ-RCO, ~16.6 GB
+model) + <code>ngram/Qwen4-35B-A3B-ngram-Q8_0.gguf</code> (PLE, 21.8 GB). Server flags:
+<code>-ngl 32 -c 8192 --temp 0 --jinja --spec-type draft-mtp --spec-draft-n-max 3 --ple &lt;ngram&gt;</code>.
+Partial GPU offload (<code>-ngl 32</code>; model does not fully fit in 12 GB VRAM). n=1, wall-clock.</p>
+<h3 id="what-worked">What worked</h3>
+<ul>
+<li>Model runs on 3060 12GB + 64GB RAM via llama.cpp with partial offload + PLE ngram + MTP draft.</li>
+</ul>
+<h3 id="what-failed-caveats">What failed / caveats</h3>
+<ul>
+<li><strong>Much slower than Basalt Q4_K_M on same host</strong> (class: <code>config</code>/engine): decode 5.9-10.1 tok/s
+  wall-clock vs 56-84 tok/s engine in No. 010 (different engine, quant, measurement). This setup is
+  CPU/RAM/offload bound.</li>
+<li><strong>Basalt sm_86 fork cannot run this GGUF</strong> (class: <code>engine</code>): conversion to <code>.basalt</code> completed
+  structurally, but runtime lacks kernels/support for mixed IQ types (<code>blk.3.attn_k.weight is not
+  served natively</code>) and MTP layout differed (<code>fc_embedding.weight missing q8_0</code>).</li>
+<li><strong>n=1, wall-clock</strong> (class: <code>harness</code>): client-measured, includes HTTP/stream overhead; not
+  directly comparable to engine-timed No. 010 numbers.</li>
+<li>7k prompt test is prefill-dominated; its gen tok/s is not a decode metric.</li>
+</ul>
+<h3 id="numbers-class-wall-clock-n1">Numbers (class: wall-clock; n=1)</h3>
+<table>
+<thead>
+<tr>
+<th>test</th>
+<th style="text-align: right;">prompt tok</th>
+<th style="text-align: right;">gen tok</th>
+<th style="text-align: right;">wall s</th>
+<th style="text-align: right;">gen tok/s</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>conv</td>
+<td style="text-align: right;">39</td>
+<td style="text-align: right;">256</td>
+<td style="text-align: right;">34.29</td>
+<td style="text-align: right;">7.47</td>
+</tr>
+<tr>
+<td>struct (JSON)</td>
+<td style="text-align: right;">52</td>
+<td style="text-align: right;">140</td>
+<td style="text-align: right;">13.81</td>
+<td style="text-align: right;">10.14</td>
+</tr>
+<tr>
+<td>prose</td>
+<td style="text-align: right;">33</td>
+<td style="text-align: right;">189</td>
+<td style="text-align: right;">32.26</td>
+<td style="text-align: right;">5.86</td>
+</tr>
+<tr>
+<td>7k prompt + 64 gen</td>
+<td style="text-align: right;">7034</td>
+<td style="text-align: right;">64</td>
+<td style="text-align: right;">75.96</td>
+<td style="text-align: right;">0.84 (prefill-dominated)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="conclusion">Conclusion</h3>
+<p>GSQ-RCO IQ3_S is runnable on 3060 12GB/64GB via llama.cpp but slow with partial offload on this
+AVX2/no-AVX-512 host. For this machine, the Basalt Q4_K_M+MTP path (No. 010) remains far faster.
+GSQ-RCO mixed-IQ would need Basalt runtime/kernel support to be comparable here.</p>
+<p>Links: <code>results/raw/bench-llama-qwen4-gsq-iq3s-3060.json</code>,
+HF discussion: https://huggingface.co/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF/discussions/31.</p>
+</main>
+<footer class="site-footer">
+  <p><strong>AI Flight Log RTX 3060</strong> · Append-only, measurement-first LLM-inference flight log for different models on a 12 GB ASUS RTX 3060 (Ampere GA106, sm_86): Strata and Basalt tracks, raw evidence, failures included.</p>
+  <p>Author: <a href="https://github.com/ildargiv">Ildar Gaisin</a> ·
+     Source: <a href="https://github.com/ildargiv/rtx3060-strata-tuning">GitHub repo</a> ·
+     License: <a href="https://github.com/ildargiv/rtx3060-strata-tuning/blob/main/LICENSE">MIT</a> ·
+     Raw data: <a href="https://github.com/ildargiv/rtx3060-strata-tuning/tree/main/results">results</a> · <a href="https://github.com/ildargiv/rtx3060-strata-tuning/tree/main/logs">logs</a> · <a href="https://github.com/ildargiv/rtx3060-strata-tuning/tree/main/configs">configs</a> ·
+     <a href="../data/feed.jsonl">feed.jsonl</a></p>
+  <p>English-only · measured numbers preserved · append-only · <strong>last updated 2026-12-11</strong> · last journal entry 2026-12-02 (No. 012); last correction 2026-11-29 (No. 010) ·
+     <a href="../seo.html">SEO/GEO</a> · <a href="../llms.txt">llms.txt</a> · <a href="../sitemap.xml">sitemap</a></p>
+</footer>
+</body>
+</html>

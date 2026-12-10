@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://ildargiv.github.io/rtx3060-strata-tuning/index.html</loc><lastmod>2026-12-04</lastmod><priority>1.0</priority></url>
-  <url><loc>https://ildargiv.github.io/rtx3060-strata-tuning/rules.html</loc><lastmod>2026-12-04</lastmod><priority>0.6</priority></url>
-  <url><loc>https://ildargiv.github.io/rtx3060-strata-tuning/template.html</loc><lastmod>2026-12-04</lastmod><priority>0.5</priority></url>
-  <url><loc>https://ildargiv.github.io/rtx3060-strata-tuning/working.html</loc><lastmod>2026-12-04</lastmod><priority>0.7</priority></url>
-  <url><loc>https://ildargiv.github.io/rtx3060-strata-tuning/dead-ends.html</loc><lastmod>2026-12-04</lastmod><priority>0.7</priority></url>
-  <url><loc>https://ildargiv.github.io/rtx3060-strata-tuning/glossary.html</loc><lastmod>2026-12-04</lastmod><priority>0.6</priority></url>
-  <url><loc>https://ildargiv.github.io/rtx3060-strata-tuning/faq.html</loc><lastmod>2026-12-04</lastmod><priority>0.7</priority></url>
-  <url><loc>https://ildargiv.github.io/rtx3060-strata-tuning/seo.html</loc><lastmod>2026-12-04</lastmod><priority>0.4</priority></url>
-  <url><loc>https://ildargiv.github.io/rtx3060-strata-tuning/journal/index.html</loc><lastmod>2026-12-04</lastmod><priority>0.8</priority></url>
+  <url><loc>https://ildargiv.github.io/rtx3060-strata-tuning/index.html</loc><lastmod>2026-12-11</lastmod><priority>1.0</priority></url>
+  <url><loc>https://ildargiv.github.io/rtx3060-strata-tuning/rules.html</loc><lastmod>2026-12-11</lastmod><priority>0.6</priority></url>
+  <url><loc>https://ildargiv.github.io/rtx3060-strata-tuning/template.html</loc><lastmod>2026-12-11</lastmod><priority>0.5</priority></url>
+  <url><loc>https://ildargiv.github.io/rtx3060-strata-tuning/working.html</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
+  <url><loc>https://ildargiv.github.io/rtx3060-strata-tuning/dead-ends.html</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
+  <url><loc>https://ildargiv.github.io/rtx3060-strata-tuning/glossary.html</loc><lastmod>2026-12-11</lastmod><priority>0.6</priority></url>
+  <url><loc>https://ildargiv.github.io/rtx3060-strata-tuning/faq.html</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
+  <url><loc>https://ildargiv.github.io/rtx3060-strata-tuning/seo.html</loc><lastmod>2026-12-11</lastmod><priority>0.4</priority></url>
+  <url><loc>https://ildargiv.github.io/rtx3060-strata-tuning/journal/index.html</loc><lastmod>2026-12-11</lastmod><priority>0.8</priority></url>
   <url><loc>https://ildargiv.github.io/rtx3060-strata-tuning/journal/001.html</loc><lastmod>2026-10-31</lastmod><priority>0.7</priority></url>
   <url><loc>https://ildargiv.github.io/rtx3060-strata-tuning/journal/002.html</loc><lastmod>2026-10-31</lastmod><priority>0.7</priority></url>
   <url><loc>https://ildargiv.github.io/rtx3060-strata-tuning/journal/003.html</loc><lastmod>2026-10-31</lastmod><priority>0.7</priority></url>
@@ -19,4 +19,6 @@
   <url><loc>https://ildargiv.github.io/rtx3060-strata-tuning/journal/008.html</loc><lastmod>2026-12-02</lastmod><priority>0.7</priority></url>
   <url><loc>https://ildargiv.github.io/rtx3060-strata-tuning/journal/009.html</loc><lastmod>2026-12-04</lastmod><priority>0.7</priority></url>
   <url><loc>https://ildargiv.github.io/rtx3060-strata-tuning/journal/010.html</loc><lastmod>2026-12-04</lastmod><priority>0.7</priority></url>
+  <url><loc>https://ildargiv.github.io/rtx3060-strata-tuning/journal/011.html</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
+  <url><loc>https://ildargiv.github.io/rtx3060-strata-tuning/journal/012.html</loc><lastmod>2026-12-11</lastmod><priority>0.7</priority></url>
 </urlset>
