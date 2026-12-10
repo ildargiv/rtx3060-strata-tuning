@@ -104,7 +104,10 @@ merge tracks into one table.
 **Hardware / method**
 7. **The unlock is real but volatile.** In-RAM UEFI transaction reached the full GA106 tensor rate
    (48.66?48.77 TF/s FP16-acc) but does not survive power-off; it bought prefill, not decode
-   ([006](journal/entries/006.md), [007](journal/entries/007.md)).
+   ([006](journal/entries/006.md), [007](journal/entries/007.md)). Re-confirmed on Linux/Omarchy
+   (nv-uefi-unlocker v2.2.1, GA106): FP16 46.69 / BF16 47.94 / TF32 23.60 TFLOPS matmul, FP32 control
+   9.30 (n=1, post-unlock only) ([012](journal/entries/012.md),
+   [Linux steps](docs/nv-uefi-unlocker-linux.md)).
 8. **Two kinds of numbers are never mixed.** `engine` (engine's own timings) vs `client` (TTFT +
    tok/s over HTTP). See [Method](#method).
 
