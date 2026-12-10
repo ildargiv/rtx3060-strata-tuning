@@ -1,0 +1,39 @@
+{
+  "date": "2026-12-11",
+  "test": "fp16/bf16/tf32/fp32 matmul throughput (PyTorch)",
+  "system": {
+    "os": "Omarchy Linux (Arch), kernel 7.3.6-11-omarchy",
+    "cpu": "Intel Xeon E5-2673 v3 (X99-XD3)",
+    "gpu": "NVIDIA GeForce RTX 3060 12GB GA106 (10de:2504, ASUS 881d)",
+    "driver": "NVIDIA 620.73.04 (nvidia-open)",
+    "secure_boot": "disabled"
+  },
+  "unlock": {
+    "tool": "nv-uefi-unlocker v2.2.1",
+    "family": "ga102 (Ampere / RTX 30)",
+    "method": "UEFI pre-boot, one-time boot entry (Boot0004)",
+    "chain_target": "\\EFI\\systemd\\systemd-bootx64.efi",
+    "result": "transaction complete",
+    "handoff": {
+      "ss0": "0x88888888",
+      "ss1": "0x8",
+      "feat_plm": "0xffffffff",
+      "ss0_unlock": true,
+      "ss1_unlock": true,
+      "plm_open": true
+    }
+  },
+  "benchmark": {
+    "framework": "torch 2.11.0+cu128 (CUDA 12.8)",
+    "shape": "8192x8192 matmul",
+    "iters": 40,
+    "warmup": 10,
+    "results_tflops": {
+      "fp16": 46.69,
+      "bf16": 47.94,
+      "tf32_fp32_matmul_tf32_on": 23.60,
+      "fp32_tf32_off_control": 9.30
+    }
+  },
+  "notes": "Numbers match unlocked RTX 3060 12GB reports (~46-47 TFLOPS FP16). Stock/locked FP16 is typically ~25-27 TFLOPS for this shape; FP32 control unchanged."
+}
